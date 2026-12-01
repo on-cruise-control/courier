@@ -114,6 +114,8 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
   end
 
   def webhook_managed_flags_to_preserve
+    return [] if params[:id].blank?
+
     webhook_managed_flag_keys.select { |key| requested_resource.feature_enabled?(key.to_s.delete_prefix('feature_')) }
   end
 end

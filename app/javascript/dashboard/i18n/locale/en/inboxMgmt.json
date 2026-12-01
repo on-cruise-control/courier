@@ -506,7 +506,7 @@
           },
           "SMS": {
             "TITLE": "SMS",
-            "DESCRIPTION": "Integrate SMS channel with Twilio or bandwidth"
+            "DESCRIPTION": "Integrate SMS channel with Twilio, Goto or bandwidth"
           },
           "API": {
             "TITLE": "API",
