@@ -47,6 +47,7 @@ onMounted(async () => {
   <SectionLayout
     :title="t('GENERAL_SETTINGS.FORM.SMS_NOTIFICATION_PROVIDER.TITLE')"
     :description="t('GENERAL_SETTINGS.FORM.SMS_NOTIFICATION_PROVIDER.NOTE')"
+    with-border
   >
     <p class="text-sm text-n-slate-12">
       {{ t('GENERAL_SETTINGS.FORM.SMS_NOTIFICATION_PROVIDER.CHOOSE') }}

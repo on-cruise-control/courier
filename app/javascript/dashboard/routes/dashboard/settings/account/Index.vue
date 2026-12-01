@@ -17,6 +17,7 @@ import BuildInfo from './components/BuildInfo.vue';
 import AccountDelete from './components/AccountDelete.vue';
 import AudioTranscription from './components/AudioTranscription.vue';
 import SectionLayout from './components/SectionLayout.vue';
+import BookingIntegrationSettings from './components/BookingIntegrationSettings.vue';
 import SmsNotificationSettings from './components/SmsNotificationSettings.vue';
 import GoogleAnalyticsSettings from './components/GoogleAnalyticsSettings.vue';
 
@@ -32,6 +33,7 @@ export default {
     WithLabel,
     NextInput,
     Avatar,
+    BookingIntegrationSettings,
     SmsNotificationSettings,
     GoogleAnalyticsSettings,
   },
@@ -327,6 +329,7 @@ export default {
       <woot-loading-state v-if="uiFlags.isFetchingItem" />
     </div>
     <AudioTranscription v-if="showAudioTranscriptionConfig" />
+    <BookingIntegrationSettings />
     <SmsNotificationSettings />
     <GoogleAnalyticsSettings />
     <AccountId />
