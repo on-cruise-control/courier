@@ -58,6 +58,8 @@ class Account < ApplicationRecord
         'auto_resolve_message': { 'type': %w[string null] },
         'auto_resolve_ignore_waiting': { 'type': %w[boolean null] },
         'audio_transcriptions': { 'type': %w[boolean null] },
+        'send_booking_sms': { 'type': %w[boolean null] },
+        'push_booking_to_crm': { 'type': %w[boolean null] },
         'auto_resolve_label': { 'type': %w[string null] },
         'conversation_required_attributes': {
           'type': %w[array null],
@@ -98,6 +100,16 @@ class Account < ApplicationRecord
   store_accessor :settings, :keep_pending_on_bot_failure
   store_accessor :settings, :captain_auto_resolve_mode
   store_accessor :settings, :ga4_api_secret
+  store_accessor :settings, :send_booking_sms, :push_booking_to_crm
+
+  # Both default to true, until an account explicitly turns them off.
+  def send_booking_sms
+    settings['send_booking_sms'] != false
+  end
+
+  def push_booking_to_crm
+    settings['push_booking_to_crm'] != false
+  end
   include AccountCaptainAutoResolve
 
   has_many :account_users, dependent: :destroy_async

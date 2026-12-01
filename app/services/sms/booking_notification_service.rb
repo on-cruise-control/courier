@@ -19,7 +19,7 @@ class Sms::BookingNotificationService
   end
 
   def perform
-    return unless sms_config_enabled?
+    return unless @account.send_booking_sms && sms_config_enabled?
 
     recipients = recipients_with_phone_numbers
     return if recipients.blank?

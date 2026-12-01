@@ -60,6 +60,7 @@ class Api::V1::AccountsController < Api::BaseController
     @account.assign_attributes(
       account_params.slice(:name, :locale, :domain, :support_email, :auto_resolve_duration, :dealership_id, :bot_name, :avatar)
     )
+    booking_settings_was = booking_settings
     @account.custom_attributes.merge!(custom_attributes_params)
     @account.settings.merge!(settings_params)
     @account.custom_attributes['onboarding_step'] = 'invite_team' if @account.custom_attributes['onboarding_step'] == 'account_update'
@@ -78,6 +79,7 @@ class Api::V1::AccountsController < Api::BaseController
     end
 
     @account.save!
+    sync_booking_settings(booking_settings_was)
     process_bot_avatar_from_url
   end
 
@@ -147,6 +149,17 @@ class Api::V1::AccountsController < Api::BaseController
     ::Avatar::AvatarFromUrlJob.perform_later(@account, account_params[:avatar_url]) if account_params[:avatar_url].present?
   end
 
+  def booking_settings
+    { push_booking_to_crm: @account.push_booking_to_crm, send_booking_sms: @account.send_booking_sms }
+  end
+
+  def sync_booking_settings(was)
+    changes = booking_settings.reject { |key, value| was[key] == value }
+    return if changes.empty?
+
+    Dealership::SettingsService.new(@account).perform(changes)
+  end
+
   def custom_attributes_params
     params.permit(:industry, :company_size, :timezone, :referral_source, :user_role, :website)
   end
@@ -161,7 +174,7 @@ class Api::V1::AccountsController < Api::BaseController
 
   def settings_params
     params.permit(:auto_resolve_after, :auto_resolve_message, :auto_resolve_ignore_waiting, :audio_transcriptions, :auto_resolve_label,
-                  :ga4_api_secret, conversation_required_attributes: [])
+                  :ga4_api_secret, :send_booking_sms, :push_booking_to_crm, conversation_required_attributes: [])
   end
 
   def check_signup_enabled

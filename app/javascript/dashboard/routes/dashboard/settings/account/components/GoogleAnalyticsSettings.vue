@@ -38,6 +38,7 @@ const handleSubmit = async () => {
 
 <template>
   <SectionLayout
+    with-border
     :title="t('GENERAL_SETTINGS.FORM.GOOGLE_ANALYTICS.TITLE')"
     :description="t('GENERAL_SETTINGS.FORM.GOOGLE_ANALYTICS.NOTE')"
   >
