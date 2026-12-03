@@ -1,6 +1,6 @@
 class Api::V1::Accounts::Channels::GotoChannelsController < Api::V1::Accounts::BaseController
   before_action :authorize_request
-  before_action :set_channel, only: [:lines, :update]
+  before_action :set_channel, only: [:lines, :lookup, :update]
 
   def authorization
     return render json: { error: 'GoTo is not configured' }, status: :unprocessable_entity if GlobalConfigService.load('GOTO_CLIENT_ID', nil).blank?
@@ -18,12 +18,24 @@ class Api::V1::Accounts::Channels::GotoChannelsController < Api::V1::Accounts::B
     render_goto_error(e)
   end
 
+  # Checks a typed number while the user is still on the form.
+  def lookup
+    line, error = checked_number
+    return render json: { error: error }, status: :unprocessable_entity if error
+
+    render json: line.slice(:number)
+  rescue StandardError => e
+    render_goto_error(e)
+  end
+
   def update
     return render json: { error: 'phone_number_taken' }, status: :unprocessable_entity if number_taken?
     return render json: { error: 'name_taken' }, status: :unprocessable_entity if name_taken?
 
+    line, error = checked_number
+    return render json: { error: error }, status: :unprocessable_entity if error
+
     ActiveRecord::Base.transaction do
-      line = Goto::LinesService.new(channel: @channel).perform.find { |l| l[:number] == params[:phone_number] }
       @channel.update!(phone_number: line[:number], account_key: line[:account_key])
       inbox = Current.account.inboxes.create!(name: params[:name], channel: @channel)
       Goto::WebhookSetupService.new(channel: @channel).perform
@@ -44,8 +56,26 @@ class Api::V1::Accounts::Channels::GotoChannelsController < Api::V1::Accounts::B
     Current.account.inboxes.exists?(['lower(name) = ?', params[:name].to_s.strip.downcase])
   end
 
+  # GoTo only matches E.164 numbers, so "(631) 314-6304" becomes "+16313146304".
+  def phone_number
+    digits = params[:phone_number].to_s.gsub(/\D/, '')
+    "+#{digits.size == 10 ? "1#{digits}" : digits}"
+  end
+
+  # The number must be a valid E.164 number that exists in the GoTo account, is active, can text, and the user may text from it.
+  def checked_number
+    return [nil, 'invalid_number'] unless phone_number.match?(/\A\+\d{10,15}\z/)
+
+    line = Goto::LinesService.new(channel: @channel).find(phone_number)
+    return [nil, 'number_not_found'] unless line
+    return [nil, 'sms_not_enabled'] unless line[:sms_enabled] && line[:status] == 'ACTIVE'
+    return [nil, 'no_texting_permission'] unless line[:can_text]
+
+    [line, nil]
+  end
+
   def number_taken?
-    Channel::GotoSms.where.not(id: @channel.id).exists?(phone_number: params[:phone_number])
+    Channel::GotoSms.where.not(id: @channel.id).exists?(phone_number: phone_number)
   end
 
   def render_goto_error(error)

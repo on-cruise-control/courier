@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
@@ -13,25 +13,95 @@ const route = useRoute();
 const router = useRouter();
 
 const channelId = computed(() => route.query.goto_channel);
-const errorMessages = computed(() => ({
-  CREATE_ERROR: t('INBOX_MGMT.ADD.SMS.GOTO.API.CREATE_ERROR'),
-  LINES_ERROR: t('INBOX_MGMT.ADD.SMS.GOTO.API.LINES_ERROR'),
-}));
-const errorMessage = computed(
-  () => errorMessages.value[route.query.goto_error]
-);
 const lines = ref([]);
 const selectedNumber = ref('');
+const manualNumber = ref('');
 const inboxName = ref('');
 const isLoading = ref(false);
 const isFetchingLines = ref(false);
 const formError = ref('');
+const showManual = ref(false);
+// The user types their number when GoTo has none for them (or loading them fails), or ticks "Enter number manually".
+const isManual = computed(
+  () => showManual.value || (!isFetchingLines.value && !lines.value.length)
+);
+const phoneNumber = computed(() =>
+  isManual.value ? manualNumber.value.trim() : selectedNumber.value
+);
 // A native <option> can only hold text, so the loader is animated dots after the text.
 const dots = ref(0);
 const dotsTimer = setInterval(() => {
   dots.value = (dots.value + 1) % 4;
 }, 400);
 onUnmounted(() => clearInterval(dotsTimer));
+
+// Every error keeps the user on this form so they can fix the number or pick another one.
+const errorText = error =>
+  ({
+    phone_number_taken: t('INBOX_MGMT.ADD.SMS.GOTO.API.NUMBER_TAKEN'),
+    name_taken: t('INBOX_MGMT.ADD.SMS.GOTO.API.NAME_TAKEN'),
+    invalid_number: t('INBOX_MGMT.ADD.SMS.GOTO.API.INVALID_NUMBER'),
+    number_not_found: t('INBOX_MGMT.ADD.SMS.GOTO.API.NUMBER_NOT_FOUND'),
+    sms_not_enabled: t('INBOX_MGMT.ADD.SMS.GOTO.API.SMS_NOT_ENABLED'),
+    no_texting_permission: t(
+      'INBOX_MGMT.ADD.SMS.GOTO.API.NO_TEXTING_PERMISSION'
+    ),
+  })[error.response?.data?.error] ||
+  t('INBOX_MGMT.ADD.SMS.GOTO.API.CREATE_ERROR');
+
+// The chosen number (picked or typed) is checked against GoTo before the user creates the inbox.
+const numberCheck = ref({ state: '', message: '' });
+const resetCheck = () => {
+  numberCheck.value = { state: '', message: '' };
+};
+const checkNumber = async (value, isCurrent) => {
+  numberCheck.value = {
+    state: 'checking',
+    message: t('INBOX_MGMT.ADD.SMS.GOTO.ADD_NUMBER.CHECKING'),
+  };
+  try {
+    await GotoChannel.lookup(channelId.value, value);
+    if (!isCurrent()) return;
+    numberCheck.value = {
+      state: 'valid',
+      message: t('INBOX_MGMT.ADD.SMS.GOTO.ADD_NUMBER.VALID'),
+    };
+  } catch (error) {
+    if (!isCurrent()) return;
+    numberCheck.value = { state: 'invalid', message: errorText(error) };
+  }
+};
+
+// A typed number is checked shortly after the user stops typing.
+let checkTimer;
+watch(manualNumber, value => {
+  // Only digits and one leading "+" are allowed in the field.
+  const clean = value.replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+  if (clean !== value) {
+    manualNumber.value = clean;
+    return;
+  }
+  clearTimeout(checkTimer);
+  resetCheck();
+  if (value.replace(/\D/g, '').length < 10) return;
+  checkTimer = setTimeout(
+    () =>
+      checkNumber(value, () => isManual.value && value === manualNumber.value),
+    600
+  );
+});
+onUnmounted(() => clearTimeout(checkTimer));
+
+const onNumberChange = () => {
+  const value = selectedNumber.value;
+  checkNumber(value, () => !isManual.value && value === selectedNumber.value);
+};
+
+// Switching between the picker and the typed field shows the check for the field now in use.
+watch(showManual, () => {
+  resetCheck();
+  if (!isManual.value && selectedNumber.value) onNumberChange();
+});
 
 const connect = async () => {
   isLoading.value = true;
@@ -46,23 +116,13 @@ const connect = async () => {
   }
 };
 
-// Any failure after connecting sends the user back to a fresh GoTo connect screen, which shows the error above the button.
-const restart = error => {
-  router.replace({
-    name: 'settings_inboxes_page_channel',
-    params: { sub_page: 'sms' },
-    query: { goto_error: error },
-    hash: '#goto',
-  });
-};
-
 const createInbox = async () => {
   isLoading.value = true;
   formError.value = '';
   try {
     const { data } = await GotoChannel.createInbox(channelId.value, {
       name: inboxName.value.trim(),
-      phone_number: selectedNumber.value,
+      phone_number: phoneNumber.value,
     });
     InboxesAPI.syncServiceHours(data.id)
       .then(() => useAlert(t('INBOX_MGMT.SERVICE_HOURS.SYNC_SUCCESS')))
@@ -72,17 +132,8 @@ const createInbox = async () => {
       params: { page: 'new', inbox_id: data.id },
     });
   } catch (error) {
-    const formErrors = {
-      phone_number_taken: t('INBOX_MGMT.ADD.SMS.GOTO.API.NUMBER_TAKEN'),
-      name_taken: t('INBOX_MGMT.ADD.SMS.GOTO.API.NAME_TAKEN'),
-    };
-    const message = formErrors[error.response?.data?.error];
-    if (message) {
-      isLoading.value = false;
-      formError.value = message;
-      return;
-    }
-    restart('CREATE_ERROR');
+    isLoading.value = false;
+    formError.value = errorText(error);
   }
 };
 
@@ -93,7 +144,7 @@ onMounted(async () => {
     const { data } = await GotoChannel.lines(channelId.value);
     lines.value = data.lines;
   } catch {
-    restart('LINES_ERROR');
+    lines.value = [];
   } finally {
     isFetchingLines.value = false;
   }
@@ -106,9 +157,6 @@ onMounted(async () => {
       v-if="!channelId"
       class="flex flex-col items-center justify-center py-12 text-center"
     >
-      <p v-if="errorMessage" class="pb-4 text-sm text-n-ruby-11">
-        {{ errorMessage }}
-      </p>
       <GotoConnectButton :is-loading="isLoading" @click="connect" />
       <p class="py-6 text-sm text-n-slate-11">
         {{ t('INBOX_MGMT.ADD.SMS.GOTO.HELP') }}
@@ -128,18 +176,25 @@ onMounted(async () => {
           :placeholder="t('INBOX_MGMT.ADD.SMS.GOTO.INBOX_NAME.PLACEHOLDER')"
         />
       </label>
-      <label>
+      <label v-if="isManual">
+        {{ t('INBOX_MGMT.ADD.SMS.GOTO.ADD_NUMBER.LABEL') }}
+        <input
+          v-model="manualNumber"
+          type="tel"
+          maxlength="16"
+          required
+          :placeholder="t('INBOX_MGMT.ADD.SMS.GOTO.ADD_NUMBER.PLACEHOLDER')"
+        />
+      </label>
+      <label v-else>
         {{ t('INBOX_MGMT.ADD.SMS.GOTO.SELECT_NUMBER') }}
-        <select v-model="selectedNumber" required>
+        <select v-model="selectedNumber" required @change="onNumberChange">
           <option value="" disabled>
             {{ t('INBOX_MGMT.ADD.SMS.GOTO.SELECT_NUMBER_PLACEHOLDER') }}
           </option>
           <option v-if="isFetchingLines" value="__loading" disabled>
             {{ t('INBOX_MGMT.ADD.SMS.GOTO.LOADING_NUMBERS')
             }}{{ '.'.repeat(dots) }}
-          </option>
-          <option v-else-if="!lines.length" value="__none" disabled>
-            {{ t('INBOX_MGMT.ADD.SMS.GOTO.NO_NUMBERS') }}
           </option>
           <option v-for="line in lines" :key="line.number" :value="line.number">
             {{
@@ -150,6 +205,30 @@ onMounted(async () => {
           </option>
         </select>
       </label>
+      <p
+        v-if="numberCheck.message"
+        class="-mt-2 text-sm"
+        :class="{
+          'text-n-slate-11': numberCheck.state === 'checking',
+          'text-n-teal-11': numberCheck.state === 'valid',
+          'text-n-ruby-11': numberCheck.state === 'invalid',
+        }"
+      >
+        {{ numberCheck.message }}
+      </p>
+      <label
+        v-if="lines.length"
+        for="gotoManualNumber"
+        class="flex items-center gap-2"
+      >
+        <input
+          id="gotoManualNumber"
+          v-model="showManual"
+          type="checkbox"
+          class="m-0"
+        />
+        {{ t('INBOX_MGMT.ADD.SMS.GOTO.ADD_NUMBER.MANUAL') }}
+      </label>
       <p v-if="formError" class="text-sm text-n-ruby-11">
         {{ formError }}
       </p>
@@ -159,7 +238,7 @@ onMounted(async () => {
           type="submit"
           solid
           blue
-          :disabled="!selectedNumber"
+          :disabled="numberCheck.state !== 'valid'"
           :label="t('INBOX_MGMT.ADD.SMS.GOTO.SUBMIT_BUTTON')"
         />
       </div>
