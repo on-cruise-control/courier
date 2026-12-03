@@ -164,6 +164,7 @@ Rails.application.routes.draw do
               post :authorization, on: :collection
               post :reauthorization, on: :member
               get :lines, on: :member
+              get :lookup, on: :member
             end
           end
           resources :conversations, only: [:index, :create, :show, :update, :destroy] do

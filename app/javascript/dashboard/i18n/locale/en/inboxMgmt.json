@@ -245,7 +245,13 @@
           "SELECT_NUMBER": "GoTo phone number",
           "SELECT_NUMBER_PLACEHOLDER": "Select a number",
           "LOADING_NUMBERS": "Loading numbers",
-          "NO_NUMBERS": "No phone numbers were found on this GoTo account.",
+          "ADD_NUMBER": {
+            "LABEL": "Add your GoTo number",
+            "PLACEHOLDER": "+15551234567",
+            "MANUAL": "Enter number manually",
+            "CHECKING": "Validating texting permissions…",
+            "VALID": "Number verified"
+          },
           "INBOX_NAME": {
             "LABEL": "Inbox name",
             "PLACEHOLDER": "Please enter an inbox name"
@@ -255,7 +261,10 @@
             "ERROR": "We were not able to connect GoTo",
             "NUMBER_TAKEN": "An inbox already exists for this phone number. Please choose a different number.",
             "NAME_TAKEN": "An inbox with this name already exists. Please choose a different name.",
-            "LINES_ERROR": "We couldn't load your GoTo phone numbers. Please connect GoTo again.",
+            "INVALID_NUMBER": "Please enter a valid phone number, for example +15551234567.",
+            "NUMBER_NOT_FOUND": "We couldn't find this number on your GoTo account. Please enter a valid GoTo number.",
+            "NO_TEXTING_PERMISSION": "You don't have permission to send texts from this number.",
+            "SMS_NOT_ENABLED": "Texting is not enabled for this number in GoTo. Please enable it or use a different number.",
             "CREATE_ERROR": "We couldn't finish setting up this number. Make sure you connected with a GoTo Super Admin account and approved all the requested permissions, then try again."
           }
         }
@@ -669,7 +678,7 @@
       "CAMPAIGN": "Campaigns",
       "PRE_CHAT_FORM": "Pre Chat Form",
       "BUSINESS_HOURS": "Business Hours",
-      "SERVICE_HOURS": "Service Hours",
+      "SERVICE_HOURS": "Sales Hours",
       "WIDGET_BUILDER": "Widget Builder",
       "BOT_CONFIGURATION": "Bot Configuration",
       "ACCOUNT_HEALTH": "Account Health",
@@ -1069,14 +1078,14 @@
       "ALL_DAY": "All-Day"
     },
     "SERVICE_HOURS": {
-      "NOT_SYNCED": "Timezone not available. Sync your timezone and service hours from the dealership.",
-      "DESCRIPTION": "Service hours and timezone are managed by the dealership. This view is read-only.",
+      "NOT_SYNCED": "Timezone not available. Sync your timezone and sales hours from the dealership.",
+      "DESCRIPTION": "Sales hours and timezone are managed by the dealership. This view is read-only.",
       "TIMEZONE_LABEL": "Timezone",
-      "SYNC": "Sync service hours",
-      "SYNC_SUCCESS": "Service hours synced successfully",
-      "SYNC_ERROR": "Could not sync service hours. Please try again later.",
-      "AI_TOGGLE_HEADER": "Enable AI during service hours",
-      "AI_TOGGLE_DESCRIPTION": "By default the AI does not reply while the service department is open. Turn this on to let the AI keep replying during service hours.",
+      "SYNC": "Sync sales hours",
+      "SYNC_SUCCESS": "Sales hours synced successfully",
+      "SYNC_ERROR": "Could not sync sales hours. Please try again later.",
+      "AI_TOGGLE_HEADER": "Enable AI during sales hours",
+      "AI_TOGGLE_DESCRIPTION": "By default the AI does not reply while the sales department is open. Turn this on to let the AI keep replying during sales hours.",
       "AI_UPDATE_ERROR": "Could not update the setting. Please try again later."
     },
     "IMAP": {

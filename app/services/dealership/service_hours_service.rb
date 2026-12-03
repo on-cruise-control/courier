@@ -24,9 +24,9 @@ class Dealership::ServiceHoursService
   def schedule_from(hours)
     hours.to_a.each_with_object({}) do |hour, schedule|
       day = DAYS.index(hour['day_of_week'])
-      next if day.nil? || hour['service_open_time'].blank? || hour['service_close_time'].blank?
+      next if day.nil? || hour['sales_open_time'].blank? || hour['sales_close_time'].blank?
 
-      schedule[day.to_s] = { open: hour['service_open_time'][0, 5], close: hour['service_close_time'][0, 5] }
+      schedule[day.to_s] = { open: hour['sales_open_time'][0, 5], close: hour['sales_close_time'][0, 5] }
     end
   end
 
