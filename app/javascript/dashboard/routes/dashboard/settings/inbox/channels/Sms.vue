@@ -21,14 +21,11 @@ export default {
     };
   },
   watch: {
-    // Keeps the selected provider in the URL (new/sms#goto) so a refresh stays on it.
+    // Keeps the selected provider in the URL (new/sms#goto) so a refresh stays on it. The URL is updated without a
     provider: {
       immediate: true,
       handler(provider) {
-        this.$router.replace({
-          query: this.$route.query,
-          hash: `#${provider}`,
-        });
+        window.history.replaceState(window.history.state, '', `#${provider}`);
       },
     },
   },

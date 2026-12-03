@@ -113,7 +113,7 @@ const syncServiceHours = async () => {
 
     <div
       v-if="serviceHours"
-      class="flex items-center gap-4 px-4 py-3 mb-4 rounded-xl bg-n-alpha-black2"
+      class="flex items-center w-fit gap-4 px-4 py-3 mb-4 rounded-xl bg-n-alpha-black2"
     >
       <span class="text-heading-3 text-n-slate-12">
         {{ t('INBOX_MGMT.SERVICE_HOURS.TIMEZONE_LABEL') }}

@@ -18,6 +18,12 @@ class GotoChannel extends ApiClient {
     return axios.get(`${this.url}/${channelId}/lines`);
   }
 
+  lookup(channelId, phoneNumber) {
+    return axios.get(`${this.url}/${channelId}/lookup`, {
+      params: { phone_number: phoneNumber },
+    });
+  }
+
   createInbox(channelId, payload) {
     return axios.put(`${this.url}/${channelId}`, payload);
   }
