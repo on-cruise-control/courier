@@ -18,9 +18,9 @@ class GotoChannel extends ApiClient {
     return axios.get(`${this.url}/${channelId}/lines`);
   }
 
-  lookup(channelId, phoneNumber) {
+  lookup(channelId, phoneNumber, accountKey) {
     return axios.get(`${this.url}/${channelId}/lookup`, {
-      params: { phone_number: phoneNumber },
+      params: { phone_number: phoneNumber, account_key: accountKey },
     });
   }
 

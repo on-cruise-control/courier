@@ -22,6 +22,23 @@ const lines = ref([]);
 const selectedNumber = ref('');
 const confirmDialogRef = ref(null);
 
+// Numbers are listed under the name of the GoTo account they belong to.
+const accounts = computed(() =>
+  Object.values(
+    lines.value.reduce((groups, line) => {
+      groups[line.account_key] ||= {
+        key: line.account_key,
+        name: line.account_name,
+        lines: [],
+      };
+      groups[line.account_key].lines.push(line);
+      return groups;
+    }, {})
+  )
+);
+const lineLabel = line =>
+  line.name === line.number ? line.number : `${line.name} (${line.number})`;
+
 const isPickingNumber = computed(
   () => status.value.connected && !status.value.configured
 );
@@ -133,13 +150,19 @@ onMounted(loadStatus);
           <option v-if="isFetchingLines" value="__loading" disabled>
             {{ t('GENERAL_SETTINGS.FORM.GOTO_CONFIGURATION.LOADING_NUMBERS') }}
           </option>
-          <option v-for="line in lines" :key="line.number" :value="line.number">
-            {{
-              line.name === line.number
-                ? line.number
-                : `${line.name} (${line.number})`
-            }}
-          </option>
+          <optgroup
+            v-for="account in accounts"
+            :key="account.key"
+            :label="account.name"
+          >
+            <option
+              v-for="line in account.lines"
+              :key="line.number"
+              :value="line.number"
+            >
+              {{ lineLabel(line) }}
+            </option>
+          </optgroup>
         </select>
       </label>
       <div class="flex gap-2">
