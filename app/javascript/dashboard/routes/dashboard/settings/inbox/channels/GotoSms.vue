@@ -28,6 +28,29 @@ const isManual = computed(
 const phoneNumber = computed(() =>
   isManual.value ? manualNumber.value.trim() : selectedNumber.value
 );
+// The GoTo account of the picked number, so the inbox is linked to it. A typed number is searched in all of the user's accounts.
+const accountKey = computed(() =>
+  isManual.value
+    ? undefined
+    : lines.value.find(line => line.number === selectedNumber.value)
+        ?.account_key
+);
+// Numbers are listed under the name of the GoTo account they belong to.
+const accounts = computed(() =>
+  Object.values(
+    lines.value.reduce((groups, line) => {
+      groups[line.account_key] ||= {
+        key: line.account_key,
+        name: line.account_name,
+        lines: [],
+      };
+      groups[line.account_key].lines.push(line);
+      return groups;
+    }, {})
+  )
+);
+const lineLabel = line =>
+  line.name === line.number ? line.number : `${line.name} (${line.number})`;
 // A native <option> can only hold text, so the loader is animated dots after the text.
 const dots = ref(0);
 const dotsTimer = setInterval(() => {
@@ -54,13 +77,13 @@ const numberCheck = ref({ state: '', message: '' });
 const resetCheck = () => {
   numberCheck.value = { state: '', message: '' };
 };
-const checkNumber = async (value, isCurrent) => {
+const checkNumber = async (value, isCurrent, account) => {
   numberCheck.value = {
     state: 'checking',
     message: t('INBOX_MGMT.ADD.SMS.GOTO.ADD_NUMBER.CHECKING'),
   };
   try {
-    await GotoChannel.lookup(channelId.value, value);
+    await GotoChannel.lookup(channelId.value, value, account);
     if (!isCurrent()) return;
     numberCheck.value = {
       state: 'valid',
@@ -94,7 +117,11 @@ onUnmounted(() => clearTimeout(checkTimer));
 
 const onNumberChange = () => {
   const value = selectedNumber.value;
-  checkNumber(value, () => !isManual.value && value === selectedNumber.value);
+  checkNumber(
+    value,
+    () => !isManual.value && value === selectedNumber.value,
+    accountKey.value
+  );
 };
 
 // Switching between the picker and the typed field shows the check for the field now in use.
@@ -123,6 +150,7 @@ const createInbox = async () => {
     const { data } = await GotoChannel.createInbox(channelId.value, {
       name: inboxName.value.trim(),
       phone_number: phoneNumber.value,
+      account_key: accountKey.value,
     });
     InboxesAPI.syncServiceHours(data.id)
       .then(() => useAlert(t('INBOX_MGMT.SERVICE_HOURS.SYNC_SUCCESS')))
@@ -196,13 +224,19 @@ onMounted(async () => {
             {{ t('INBOX_MGMT.ADD.SMS.GOTO.LOADING_NUMBERS')
             }}{{ '.'.repeat(dots) }}
           </option>
-          <option v-for="line in lines" :key="line.number" :value="line.number">
-            {{
-              line.name === line.number
-                ? line.number
-                : `${line.name} (${line.number})`
-            }}
-          </option>
+          <optgroup
+            v-for="account in accounts"
+            :key="account.key"
+            :label="account.name"
+          >
+            <option
+              v-for="line in account.lines"
+              :key="line.number"
+              :value="line.number"
+            >
+              {{ lineLabel(line) }}
+            </option>
+          </optgroup>
         </select>
       </label>
       <p

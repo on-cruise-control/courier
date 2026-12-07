@@ -13,7 +13,8 @@ class Api::V1::Accounts::Channels::GotoChannelsController < Api::V1::Accounts::B
   end
 
   def lines
-    render json: { lines: Goto::LinesService.new(channel: @channel).perform.map { |line| line.slice(:number, :name) } }
+    lines = Goto::LinesService.new(channel: @channel).perform
+    render json: { lines: lines.map { |line| line.slice(:number, :name, :account_key, :account_name) } }
   rescue StandardError => e
     render_goto_error(e)
   end
@@ -62,11 +63,12 @@ class Api::V1::Accounts::Channels::GotoChannelsController < Api::V1::Accounts::B
     "+#{digits.size == 10 ? "1#{digits}" : digits}"
   end
 
-  # The number must be a valid E.164 number that exists in the GoTo account, is active, can text, and the user may text from it.
+  # The number must be a valid E.164 number that exists in the chosen GoTo account (any of the user's accounts when typed),
+  # is active, can text, and the user may text from it.
   def checked_number
     return [nil, 'invalid_number'] unless phone_number.match?(/\A\+\d{10,15}\z/)
 
-    line = Goto::LinesService.new(channel: @channel).find(phone_number)
+    line = Goto::LinesService.new(channel: @channel).find(phone_number, params[:account_key])
     return [nil, 'number_not_found'] unless line
     return [nil, 'sms_not_enabled'] unless line[:sms_enabled] && line[:status] == 'ACTIVE'
     return [nil, 'no_texting_permission'] unless line[:can_text]
