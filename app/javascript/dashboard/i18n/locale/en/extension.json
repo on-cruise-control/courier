@@ -1,0 +1,44 @@
+{
+  "EXTENSION": {
+    "PROFILE_MENU": {
+      "BACK": "Back"
+    },
+    "SIDEBAR": {
+      "EXTENSION": "Extension",
+      "USERS": "Users"
+    },
+    "USERS": {
+      "HEADER": "Extension users",
+      "EMPTY": "No users found",
+      "NEVER": "Never",
+      "LAST_LOGIN_AT": "Last login {time}",
+      "VERIFIED_JOINED": "Verified · joined {date}",
+      "JOINED": "Joined {date}",
+      "SEARCH_PLACEHOLDER": "Search by email",
+      "FETCH_ERROR": "Could not load users. Please try again.",
+      "UPDATE_SUCCESS": "User status updated",
+      "UPDATE_ERROR": "Could not update user status. Please try again.",
+      "TABS": {
+        "ALL": "All"
+      },
+      "TABLE": {
+        "USER": "User",
+        "LAST_LOGIN": "Last login",
+        "STATUS": "Status",
+        "ACTIVE": "Access"
+      },
+      "STATUS": {
+        "ACTIVE": "Active",
+        "INACTIVE": "Inactive"
+      },
+      "CONFIRM": {
+        "ACTIVATE_TITLE": "Activate user?",
+        "ACTIVATE_DESCRIPTION": "{email} will be able to use the extension again.",
+        "ACTIVATE": "Activate",
+        "DEACTIVATE_TITLE": "Deactivate user?",
+        "DEACTIVATE_DESCRIPTION": "{email} will no longer be able to use the extension.",
+        "DEACTIVATE": "Deactivate"
+      }
+    }
+  }
+}

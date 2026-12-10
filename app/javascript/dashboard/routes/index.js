@@ -4,6 +4,10 @@ import { frontendURL } from '../helper/URLHelper';
 import dashboard from './dashboard/dashboard.routes';
 import store from 'dashboard/store';
 import { validateLoggedInRoutes } from '../helper/routeHelpers';
+import {
+  isExtensionOnlyAccount,
+  hasExtensionAccess,
+} from '../helper/accountType';
 import { isOnOnboardingView } from 'v3/helpers/RouteHelper';
 import AnalyticsHelper from '../helper/AnalyticsHelper';
 
@@ -18,8 +22,7 @@ export const validateAuthenticateRoutePermission = async (to, next) => {
   if (!isLoggedIn) {
     const { pathname, search } = window.location;
     const isRedirectWorthy =
-      pathname.startsWith('/app/') &&
-      !pathname.startsWith('/app/login');
+      pathname.startsWith('/app/') && !pathname.startsWith('/app/login');
     const loginUrl = isRedirectWorthy
       ? `/app/login?redirect_url=${encodeURIComponent(`${pathname}${search}`)}`
       : '/app/login';
@@ -40,14 +43,28 @@ export const validateAuthenticateRoutePermission = async (to, next) => {
   const userAccount = accounts.find(a => a.id === routeAccountId);
   const isAdmin = userAccount?.role === 'administrator';
   const isActive = userAccount?.status === 'active';
+  const isExtensionOnly = isExtensionOnlyAccount(userAccount);
+  const extensionHome = frontendURL(
+    `accounts/${routeAccountId}/extension/users`
+  );
   const needsOnboarding =
     ONBOARDING_STEPS.includes(userAccount?.onboarding_step) &&
     isAdmin &&
-    isActive;
+    isActive &&
+    !isExtensionOnly;
 
   if (to.name === 'no_accounts' || !to.name) {
+    if (isExtensionOnly) return next(extensionHome);
     const target = needsOnboarding ? 'onboarding' : 'dashboard';
     return next(frontendURL(`accounts/${routeAccountId}/${target}`));
+  }
+
+  // Extension-only accounts see just the extension pages
+  if (isExtensionOnly && isActive && !to.meta.extension) {
+    return next(extensionHome);
+  }
+  if (to.meta.extension && !hasExtensionAccess(userAccount)) {
+    return next(frontendURL(`accounts/${routeAccountId}/dashboard`));
   }
 
   if (needsOnboarding && !isOnOnboardingView(to)) {

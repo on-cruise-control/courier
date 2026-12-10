@@ -17,7 +17,18 @@ module EnsureCurrentAccountHelper
     elsif @resource.is_a?(AgentBot)
       account_accessible_for_bot?(account)
     end
+    block_extension_only_account(account)
     account
+  end
+
+  def block_extension_only_account(account)
+    return if performed? || !account.extension? || extension_account_allowed?
+
+    render json: { error: 'This account does not have access to this resource' }, status: :forbidden
+  end
+
+  def extension_account_allowed?
+    false
   end
 
   def account_accessible_for_user?(account)

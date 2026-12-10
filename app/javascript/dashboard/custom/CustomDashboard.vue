@@ -11,6 +11,7 @@ import UpgradePage from 'dashboard/routes/dashboard/upgrade/UpgradePage.vue';
 
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAccountType } from 'dashboard/composables/useAccountType';
 import { useWindowSize } from '@vueuse/core';
 
 import wootConstants from 'dashboard/constants/globals';
@@ -47,6 +48,7 @@ export default {
     const upgradePageRef = ref(null);
     const { uiSettings, updateUISettings } = useUISettings();
     const { accountId } = useAccount();
+    const { isExtensionOnly } = useAccountType();
     const { width: windowWidth } = useWindowSize();
     const callsStore = useCallsStore();
 
@@ -54,6 +56,7 @@ export default {
       uiSettings,
       updateUISettings,
       accountId,
+      isExtensionOnly,
       upgradePageRef,
       windowWidth,
       hasActiveCall: computed(() => callsStore.hasActiveCall),
@@ -91,12 +94,6 @@ export default {
       return conversationDisplayType;
     },
   },
-  mounted() {
-    document.body.classList.add('custom-ui-active');
-  },
-  beforeUnmount() {
-    document.body.classList.remove('custom-ui-active');
-  },
   watch: {
     isSmallScreen: {
       handler() {
@@ -113,6 +110,12 @@ export default {
       },
       immediate: true,
     },
+  },
+  mounted() {
+    document.body.classList.add('custom-ui-active');
+  },
+  beforeUnmount() {
+    document.body.classList.remove('custom-ui-active');
   },
   methods: {
     toggleMobileSidebar() {
@@ -170,7 +173,9 @@ export default {
       @active-group-change="onSidebarActiveGroupChange"
     />
 
-    <main class="flex flex-1 h-full w-full min-h-0 px-0 overflow-hidden bg-n-surface-1 custom-dashboard-main">
+    <main
+      class="flex flex-1 h-full w-full min-h-0 px-0 overflow-hidden bg-n-surface-1 custom-dashboard-main"
+    >
       <UpgradePage
         v-show="showUpgradePage"
         ref="upgradePageRef"
@@ -183,15 +188,17 @@ export default {
       </UpgradePage>
       <template v-if="!showUpgradePage">
         <router-view />
-        <CommandBar />
-        <CopilotLauncher />
+        <CommandBar v-if="!isExtensionOnly" />
+        <CopilotLauncher v-if="!isExtensionOnly" />
         <MobileSidebarLauncher
           :is-mobile-sidebar-open="isMobileSidebarOpen"
           @toggle="toggleMobileSidebar"
         />
-        <CopilotContainer />
-        <ConversationSummaryContainer custom-ui />
-        <FloatingCallWidget v-if="hasActiveCall || hasIncomingCall" />
+        <CopilotContainer v-if="!isExtensionOnly" />
+        <ConversationSummaryContainer v-if="!isExtensionOnly" custom-ui />
+        <FloatingCallWidget
+          v-if="!isExtensionOnly && (hasActiveCall || hasIncomingCall)"
+        />
       </template>
       <AddAccountModal
         :show="showCreateAccountModal"

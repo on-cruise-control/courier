@@ -12,6 +12,7 @@ import bookingsRoutes from './bookings/bookings.routes';
 import contestsRoutes from './contests/contests.routes';
 import offersRoutes from './offers/offers.routes';
 import leadsRoutes from './leads/leads.routes';
+import extensionRoutes from './extension/extension.routes';
 import { routes as captainRoutes } from './captain/captain.routes';
 // CUSTOM START
 import AppContainer from './DashboardContainer.vue';
@@ -35,6 +36,7 @@ export default {
         ...contestsRoutes.routes,
         ...offersRoutes.routes,
         ...leadsRoutes.routes,
+        ...extensionRoutes.routes,
         ...companyRoutes,
         ...searchRoutes,
         ...notificationRoutes,

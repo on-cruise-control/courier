@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useEventListener } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAccountType } from 'dashboard/composables/useAccountType';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useStore } from 'vuex';
@@ -43,6 +44,7 @@ const emit = defineEmits([
 
 const { t } = useI18n();
 const store = useStore();
+const { hasExtension, isExtensionOnly } = useAccountType();
 const { accountId, accountScopedRoute, currentAccount } = useAccount();
 const currentUser = useMapGetter('getCurrentUser');
 const notificationsMeta = useMapGetter('notifications/getMeta');
@@ -146,6 +148,7 @@ const hasTwilioSmsOrWhatsappInbox = computed(() =>
 );
 
 onMounted(() => {
+  if (isExtensionOnly.value) return;
   store.dispatch('labels/get');
   store.dispatch('inboxes/get');
   store.dispatch('notifications/unReadCount');
@@ -564,6 +567,23 @@ const menuItems = computed(() => {
           },
         ]
       : []),
+    ...(hasExtension.value
+      ? [
+          {
+            name: 'Extension',
+            label: t('EXTENSION.SIDEBAR.EXTENSION'),
+            icon: 'i-lucide-puzzle',
+            children: [
+              {
+                type: 'link',
+                label: t('EXTENSION.SIDEBAR.USERS'),
+                icon: 'i-lucide-users',
+                to: accountScopedRoute('extension_users_index'),
+              },
+            ],
+          },
+        ]
+      : []),
     {
       name: 'Bookings',
       label: t('BOOKINGS.HEADER'),
@@ -780,7 +800,12 @@ const menuItems = computed(() => {
     },
   ];
 
-  return items
+  // Extension-only accounts get just the Extension group
+  const visibleItems = isExtensionOnly.value
+    ? items.filter(item => item.name === 'Extension')
+    : items;
+
+  return visibleItems
     .map(item => {
       if (!item.children) return item;
 
@@ -1174,7 +1199,7 @@ useEventListener(document, 'touchend', onResizeEnd);
         v-if="!isCollapsed"
         class="flex items-center justify-between gap-2 mb-2 px-3 w-full"
       >
-        <ComposeConversation @close="onComposeClose">
+        <ComposeConversation v-if="!isExtensionOnly" @close="onComposeClose">
           <template #trigger="{ toggle }">
             <button
               class="size-8 rounded-xl bg-white/15 flex items-center justify-center text-white hover:bg-white/25 transition-all cursor-pointer flex-shrink-0"
@@ -1205,7 +1230,7 @@ useEventListener(document, 'touchend', onResizeEnd);
         >
           <i class="i-lucide-chevrons-right size-5 text-white" />
         </button>
-        <ComposeConversation @close="onComposeClose">
+        <ComposeConversation v-if="!isExtensionOnly" @close="onComposeClose">
           <template #trigger="{ toggle }">
             <button
               class="size-10 rounded-xl bg-white/15 flex items-center justify-center text-white hover:bg-white/25 transition-all cursor-pointer flex-shrink-0"
