@@ -2,6 +2,7 @@
 import { h, ref, computed, onMounted, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useAccountType } from 'dashboard/composables/useAccountType';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
@@ -44,6 +45,7 @@ const emit = defineEmits([
 ]);
 
 const { accountScopedRoute, isOnChatwootCloud } = useAccount();
+const { hasExtension, isExtensionOnly } = useAccountType();
 const store = useStore();
 const searchShortcut = useKbd([`$mod`, 'k']);
 const { t } = useI18n();
@@ -84,7 +86,7 @@ const hasAutoResolveConversations = computed(() => {
 });
 
 const fetchConversationUnreadCounts = ([currentAccountId, isEnabled]) => {
-  if (!currentAccountId) return;
+  if (!currentAccountId || isExtensionOnly.value) return;
 
   if (!isEnabled) {
     store.dispatch('conversationUnreadCounts/clear');
@@ -95,7 +97,7 @@ const fetchConversationUnreadCounts = ([currentAccountId, isEnabled]) => {
 };
 
 const fetchSidebarSortPreferences = ([currentAccountId, userId]) => {
-  if (!currentAccountId || !userId) return;
+  if (!currentAccountId || !userId || isExtensionOnly.value) return;
   store.dispatch('sidebarSortPreferences/initialize');
 };
 
@@ -217,6 +219,7 @@ const getSidebarSectionSort = useMapGetter(
 );
 
 onMounted(() => {
+  if (isExtensionOnly.value) return;
   store.dispatch('labels/get');
   store.dispatch('inboxes/get');
   store.dispatch('notifications/unReadCount');
@@ -309,7 +312,23 @@ const closeMobileSidebar = () => {
   emit('closeMobileSidebar');
 };
 
+const extensionMenuItem = computed(() => ({
+  name: 'Extension',
+  label: t('EXTENSION.SIDEBAR.EXTENSION'),
+  icon: 'i-lucide-puzzle',
+  children: [
+    {
+      name: 'Extension Users',
+      label: t('EXTENSION.SIDEBAR.USERS'),
+      icon: 'i-lucide-users',
+      to: accountScopedRoute('extension_users_index'),
+    },
+  ],
+}));
+
 const menuItems = computed(() => {
+  // Extension-only accounts get just the Extension group
+  if (isExtensionOnly.value) return [extensionMenuItem.value];
   return [
     {
       name: 'Inbox',
@@ -709,6 +728,7 @@ const menuItems = computed(() => {
           },
         ]
       : []),
+    ...(hasExtension.value ? [extensionMenuItem.value] : []),
     {
       name: 'Bookings',
       label: t('BOOKINGS.HEADER'),
@@ -975,6 +995,7 @@ const menuItems = computed(() => {
         </template>
       </div>
       <div
+        v-if="!isExtensionOnly"
         class="flex gap-2"
         :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2'"
       >
@@ -1040,7 +1061,7 @@ const menuItems = computed(() => {
       <div
         class="pointer-events-none absolute inset-x-0 -top-[1.938rem] h-8 bg-gradient-to-t from-n-background to-transparent"
       />
-      <YearInReviewBanner />
+      <YearInReviewBanner v-if="!isExtensionOnly" />
       <SidebarChangelogCard
         v-if="
           isOnChatwootCloud &&

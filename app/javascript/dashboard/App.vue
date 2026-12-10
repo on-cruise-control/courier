@@ -8,6 +8,7 @@ import PaymentPendingBanner from './components/app/PaymentPendingBanner.vue';
 import PendingEmailVerificationBanner from './components/app/PendingEmailVerificationBanner.vue';
 import SuspendedAccountBanner from './components/app/SuspendedAccountBanner.vue';
 import vueActionCable from './helper/actionCable';
+import { isExtensionOnlyAccount } from './helper/accountType';
 import { useRouter } from 'vue-router';
 import { useStore } from 'dashboard/composables/store';
 import WootSnackbarBox from './components/SnackbarContainer.vue';
@@ -118,9 +119,12 @@ export default {
       // If user locale is set, use it; otherwise use account locale
       this.setLocale(this.uiSettings?.locale || locale);
       this.latestChatwootVersion = latestChatwootVersion;
-      vueActionCable.init(this.store, pubsubToken);
-      this.reconnectService = new ReconnectService(this.store, this.router);
-      window.reconnectService = this.reconnectService;
+      // Extension-only accounts have no conversations, so skip realtime updates
+      if (!isExtensionOnlyAccount(account)) {
+        vueActionCable.init(this.store, pubsubToken);
+        this.reconnectService = new ReconnectService(this.store, this.router);
+        window.reconnectService = this.reconnectService;
+      }
 
       verifyServiceWorkerExistence(registration =>
         registration.pushManager.getSubscription().then(subscription => {

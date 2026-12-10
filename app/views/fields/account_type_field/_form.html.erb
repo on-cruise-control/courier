@@ -1,0 +1,30 @@
+<% selected = field.data.to_s %>
+<div class="field-unit__label">
+  <%= f.label field.attribute %>
+</div>
+<div class="field-unit__field account-type-checkboxes" data-account-type-field>
+  <%= f.hidden_field field.attribute, value: selected.presence || 'courier' %>
+  <label class="account-type-checkbox">
+    <input type="checkbox" data-account-type-courier <%= 'checked' if %w[courier courier_extension].include?(selected) || selected.blank? %>>
+    Courier
+  </label>
+  <label class="account-type-checkbox">
+    <input type="checkbox" data-account-type-extension <%= 'checked' if %w[extension courier_extension].include?(selected) %>>
+    Extension
+  </label>
+  <script>
+    (function () {
+      var root = document.currentScript.parentElement;
+      var hidden = root.querySelector('input[type=hidden]');
+      var courier = root.querySelector('[data-account-type-courier]');
+      var extension = root.querySelector('[data-account-type-extension]');
+      var sync = function (changed) {
+        // An account needs at least one type, so unchecking the last one is ignored
+        if (!courier.checked && !extension.checked) changed.checked = true;
+        hidden.value = courier.checked && extension.checked ? 'courier_extension' : courier.checked ? 'courier' : 'extension';
+      };
+      courier.addEventListener('change', function () { sync(courier); });
+      extension.addEventListener('change', function () { sync(extension); });
+    })();
+  </script>
+</div>
