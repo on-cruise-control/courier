@@ -4,11 +4,11 @@
       "BACK": "Back"
     },
     "SIDEBAR": {
-      "EXTENSION": "Extension",
+      "EXTENSION": "Marketplace",
       "USERS": "Users"
     },
     "USERS": {
-      "HEADER": "Extension users",
+      "HEADER": "Marketplace users",
       "EMPTY": "No users found",
       "NEVER": "Never",
       "LAST_LOGIN_AT": "Last login {time}",
@@ -33,10 +33,10 @@
       },
       "CONFIRM": {
         "ACTIVATE_TITLE": "Activate user?",
-        "ACTIVATE_DESCRIPTION": "{email} will be able to use the extension again.",
+        "ACTIVATE_DESCRIPTION": "{email} will be able to use Marketplace Auto Lister again.",
         "ACTIVATE": "Activate",
         "DEACTIVATE_TITLE": "Deactivate user?",
-        "DEACTIVATE_DESCRIPTION": "{email} will no longer be able to use the extension.",
+        "DEACTIVATE_DESCRIPTION": "{email} will no longer be able to use Marketplace Auto Lister.",
         "DEACTIVATE": "Deactivate"
       }
     }

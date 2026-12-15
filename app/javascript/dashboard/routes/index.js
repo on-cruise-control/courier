@@ -45,7 +45,7 @@ export const validateAuthenticateRoutePermission = async (to, next) => {
   const isActive = userAccount?.status === 'active';
   const isExtensionOnly = isExtensionOnlyAccount(userAccount);
   const extensionHome = frontendURL(
-    `accounts/${routeAccountId}/extension/users`
+    `accounts/${routeAccountId}/marketplace/users`
   );
   const needsOnboarding =
     ONBOARDING_STEPS.includes(userAccount?.onboarding_step) &&

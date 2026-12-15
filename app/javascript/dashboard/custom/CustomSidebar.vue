@@ -1597,7 +1597,10 @@ useEventListener(document, 'touchend', onResizeEnd);
           <div
             class="flyout-header-text text-[10px] font-black uppercase tracking-[0.2em] whitespace-nowrap"
           >
-            {{ activeGroup }}
+            {{
+              menuItems.find(item => item.name === activeGroup)?.label ||
+              activeGroup
+            }}
           </div>
         </div>
 
