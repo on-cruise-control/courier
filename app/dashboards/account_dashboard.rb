@@ -35,7 +35,7 @@ class AccountDashboard < Administrate::BaseDashboard
     locale: Field::Select.with_options(collection: LANGUAGES_CONFIG.map { |_x, y| y[:iso_639_1_code] }),
     status: Field::Select.with_options(collection: [%w[Active active], %w[Disabled suspended]]),
     account_type: AccountTypeField.with_options(
-      collection: [%w[Courier courier], %w[Extension extension], ['Courier + Extension', 'courier_extension']]
+      collection: [%w[Courier courier], %w[Marketplace extension], ['Courier + Marketplace', 'courier_extension']]
     ),
     account_users: Field::HasMany,
     custom_attributes: Field::String
