@@ -141,6 +141,7 @@ Rails.application.routes.draw do
           end
           resources :bookings, only: [:index, :show]
           resources :offers, only: [:index, :create, :update, :destroy]
+          resources :extension_users, only: [:index, :update]
           resources :facebook_leads, only: [:index, :show] do
             collection do
               get :pages

@@ -3,6 +3,7 @@
 # Table name: accounts
 #
 #  id                                      :integer          not null, primary key
+#  account_type                            :integer          default("courier"), not null
 #  auto_resolve_duration                   :integer
 #  booking_emails                          :jsonb
 #  bot_name                                :string
@@ -164,6 +165,7 @@ class Account < ApplicationRecord
 
   enum :locale, LANGUAGES_CONFIG.map { |key, val| [val[:iso_639_1_code], key] }.to_h, prefix: true
   enum :status, { active: 0, suspended: 1 }
+  enum :account_type, { courier: 0, extension: 1, courier_extension: 2 }
 
   scope :with_auto_resolve, -> { where("(settings ->> 'auto_resolve_after')::int IS NOT NULL") }
 
@@ -178,6 +180,10 @@ class Account < ApplicationRecord
   after_update_commit :clear_unread_conversation_counts_cache, if: :saved_change_to_feature_conversation_unread_counts?
   after_update :handle_status_change, if: :saved_change_to_status?
   after_destroy :remove_account_sequences
+
+  def extension_enabled?
+    extension? || courier_extension?
+  end
 
   def agents
     users.where(account_users: { role: :agent })

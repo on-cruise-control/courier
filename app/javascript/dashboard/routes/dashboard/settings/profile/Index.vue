@@ -142,13 +142,13 @@ export default {
       const hasEmailChanged = this.currentUser.email !== email;
       this.name = name || this.name;
       this.email = email || this.email;
-      this.displayName = displayName || this.displayName;
-      this.phoneNumber = phoneNumber || this.phoneNumber;
+      this.displayName = displayName ?? this.displayName;
+      this.phoneNumber = phoneNumber ?? this.phoneNumber;
 
       const updatePayload = {
         name: this.name,
         email: this.email,
-        display_name: this.displayName,
+        displayName: this.displayName,
         phone_number: this.phoneNumber,
         avatar: this.avatarFile,
       };

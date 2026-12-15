@@ -8,12 +8,15 @@ import Avatar from 'next/avatar/Avatar.vue';
 import SidebarProfileMenuStatus from './SidebarProfileMenuStatus.vue';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import YearInReviewModal from 'dashboard/components-next/year-in-review/YearInReviewModal.vue';
+import { useAccountType } from 'dashboard/composables/useAccountType';
+import { setAppearance } from 'dashboard/composables/commands/useAppearanceHotKeys';
 
 import {
   DropdownContainer,
   DropdownBody,
   DropdownSeparator,
   DropdownItem,
+  DropdownSection,
 } from 'next/dropdown-menu/base';
 import CustomBrandPolicyWrapper from '../../components/CustomBrandPolicyWrapper.vue';
 
@@ -29,6 +32,32 @@ defineOptions({
 
 const { t } = useI18n();
 const { uiSettings } = useUISettings();
+const { isExtensionOnly } = useAccountType();
+
+const showAppearance = ref(false);
+
+const appearanceItems = computed(() => [
+  {
+    label: t('COMMAND_BAR.COMMANDS.LIGHT_MODE'),
+    icon: 'i-lucide-sun',
+    click: () => setAppearance('light'),
+  },
+  {
+    label: t('COMMAND_BAR.COMMANDS.DARK_MODE'),
+    icon: 'i-lucide-moon',
+    click: () => setAppearance('dark'),
+  },
+  {
+    label: t('COMMAND_BAR.COMMANDS.SYSTEM_MODE'),
+    icon: 'i-lucide-monitor',
+    click: () => setAppearance('auto'),
+  },
+]);
+
+const onClose = () => {
+  showAppearance.value = false;
+  emit('close');
+};
 
 const currentUser = useMapGetter('getCurrentUser');
 const currentUserAvailability = useMapGetter('getCurrentUserAvailability');
@@ -160,7 +189,7 @@ const allowedMenuItems = computed(() => {
   <DropdownContainer
     class="relative min-w-0"
     :class="isCollapsed ? 'w-auto' : 'w-full'"
-    @close="emit('close')"
+    @close="onClose"
   >
     <template #trigger="{ toggle, isOpen }">
       <button
@@ -189,7 +218,50 @@ const allowedMenuItems = computed(() => {
         </div>
       </button>
     </template>
-    <DropdownBody class="bottom-12 z-50 mb-2 w-80 ltr:left-0 rtl:right-0">
+    <DropdownBody
+      v-if="isExtensionOnly"
+      class="bottom-12 z-50 mb-2 w-80 ltr:left-0 rtl:right-0"
+    >
+      <template v-if="showAppearance">
+        <DropdownItem
+          :label="t('EXTENSION.PROFILE_MENU.BACK')"
+          icon="i-lucide-chevron-left"
+          preserve-open
+          :click="() => (showAppearance = false)"
+        />
+        <DropdownSeparator />
+        <DropdownSection :title="t('SIDEBAR_ITEMS.APPEARANCE')">
+          <DropdownItem
+            v-for="item in appearanceItems"
+            :key="item.label"
+            v-bind="item"
+          />
+        </DropdownSection>
+      </template>
+      <template v-else>
+        <DropdownItem
+          :label="t('SIDEBAR_ITEMS.PROFILE_SETTINGS')"
+          icon="i-lucide-user-pen"
+          :link="{ name: 'extension_profile_settings' }"
+        />
+        <DropdownItem
+          :label="t('SIDEBAR_ITEMS.APPEARANCE')"
+          icon="i-lucide-palette"
+          preserve-open
+          :click="() => (showAppearance = true)"
+        />
+        <DropdownSeparator />
+        <DropdownItem
+          :label="t('SIDEBAR_ITEMS.LOGOUT')"
+          icon="i-lucide-power"
+          :click="Auth.logout"
+        />
+      </template>
+    </DropdownBody>
+    <DropdownBody
+      v-else
+      class="bottom-12 z-50 mb-2 w-80 ltr:left-0 rtl:right-0"
+    >
       <SidebarProfileMenuStatus />
       <DropdownSeparator />
       <template v-for="item in allowedMenuItems" :key="item.label">
