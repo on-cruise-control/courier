@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { format, formatDistanceToNow } from 'date-fns';
 import { useAlert } from 'dashboard/composables';
@@ -17,6 +18,8 @@ import PaginationFooter from 'dashboard/components-next/pagination/PaginationFoo
 const ITEMS_PER_PAGE = 10;
 
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 // Only administrators can change a user's status; agents get a read-only list
 const { isAdmin } = useAdmin();
 
@@ -79,8 +82,14 @@ watch(searchQuery, useDebounceFn(refetchFromFirstPage, 400));
 
 const isActive = user => user.status === 'active';
 
-// Avatar takes initials from the first letter of each of two words and picks its color from the name length,
-// so split the email after its first letter: "rbj2140@x.com" -> "r bj2140@x.com" gives "RB" and a color per email length
+// Administrators can open a user's stats by clicking their email
+const openStats = user =>
+  router.push({
+    name: 'extension_user_stats',
+    params: { accountId: route.params.accountId, userId: user.id },
+    state: { email: user.email },
+  });
+
 const avatarName = user => `${user.email.charAt(0)} ${user.email.slice(1)}`;
 
 const pendingActivate = computed(
@@ -193,7 +202,11 @@ onMounted(fetchUsers);
             >
               <Avatar :name="avatarName(user)" :size="32" rounded-full />
               <div class="flex flex-col flex-1 min-w-0 gap-1">
-                <span class="text-sm font-medium break-all text-n-slate-12">
+                <span
+                  class="text-sm font-medium break-all text-n-slate-12"
+                  :class="{ 'cursor-pointer hover:underline': isAdmin }"
+                  @click="isAdmin && openStats(user)"
+                >
                   {{ user.email }}
                 </span>
                 <span class="text-xs text-n-slate-11">
@@ -248,7 +261,13 @@ onMounted(fetchUsers);
                   <div class="flex items-center gap-3 min-w-0">
                     <Avatar :name="avatarName(user)" :size="32" rounded-full />
                     <div class="flex flex-col min-w-0">
-                      <span class="break-all">{{ user.email }}</span>
+                      <span
+                        class="break-all"
+                        :class="{ 'cursor-pointer hover:underline': isAdmin }"
+                        @click="isAdmin && openStats(user)"
+                      >
+                        {{ user.email }}
+                      </span>
                       <span class="text-xs text-n-slate-11">
                         {{ userMeta(user) }}
                       </span>
