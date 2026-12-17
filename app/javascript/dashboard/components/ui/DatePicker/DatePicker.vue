@@ -58,6 +58,8 @@ const { START_CALENDAR, END_CALENDAR } = CALENDAR_TYPES;
 const { WEEK, MONTH, YEAR } = CALENDAR_PERIODS;
 
 const showDatePicker = ref(false);
+const pickerRef = ref(null);
+const maxPopoverWidth = ref(880);
 const calendarViews = ref({ start: WEEK, end: WEEK });
 const currentDate = ref(new Date());
 
@@ -363,7 +365,11 @@ const initializeCalendarMonths = () => {
 
 const toggleDatePicker = () => {
   showDatePicker.value = !showDatePicker.value;
-  if (showDatePicker.value) initializeCalendarMonths();
+  if (showDatePicker.value) {
+    initializeCalendarMonths();
+    maxPopoverWidth.value =
+      window.innerWidth - pickerRef.value.getBoundingClientRect().left - 16;
+  }
 };
 
 const closeDatePicker = () => {
@@ -376,7 +382,7 @@ const closeDatePicker = () => {
 </script>
 
 <template>
-  <div class="relative flex-shrink-0 font-inter">
+  <div ref="pickerRef" class="relative flex-shrink-0 font-inter">
     <DatePickerButton
       :selected-start-date="selectedStartDate"
       :selected-end-date="selectedEndDate"
@@ -390,14 +396,16 @@ const closeDatePicker = () => {
     <div
       v-if="showDatePicker"
       v-on-clickaway="closeDatePicker"
-      class="flex absolute top-9 ltr:left-0 rtl:right-0 z-30 shadow-md select-none w-[880px] rounded-2xl bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container"
+      class="flex absolute top-9 ltr:left-0 rtl:right-0 z-30 shadow-md select-none w-[880px] rounded-2xl bg-n-alpha-3 backdrop-blur-[100px] border-0 outline outline-1 outline-n-container overflow-x-auto"
+      :style="{ maxWidth: `${maxPopoverWidth}px` }"
     >
       <CalendarDateRange
+        class="shrink-0"
         :selected-range="selectedRange"
         @set-range="setDateRange"
       />
       <div
-        class="flex flex-col w-[680px] ltr:border-l rtl:border-r border-n-strong"
+        class="flex flex-col w-[680px] shrink-0 ltr:border-l rtl:border-r border-n-strong"
       >
         <div class="flex justify-around h-fit">
           <!-- Calendars for Start and End Dates -->

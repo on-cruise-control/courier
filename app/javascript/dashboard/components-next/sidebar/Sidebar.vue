@@ -3,6 +3,7 @@ import { h, ref, computed, onMounted, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAccountType } from 'dashboard/composables/useAccountType';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
@@ -46,6 +47,7 @@ const emit = defineEmits([
 
 const { accountScopedRoute, isOnChatwootCloud } = useAccount();
 const { hasExtension, isExtensionOnly } = useAccountType();
+const { isAdmin } = useAdmin();
 const store = useStore();
 const searchShortcut = useKbd([`$mod`, 'k']);
 const { t } = useI18n();
@@ -323,6 +325,17 @@ const extensionMenuItem = computed(() => ({
       icon: 'i-lucide-users',
       to: accountScopedRoute('extension_users_index'),
     },
+    ...(isAdmin.value
+      ? [
+          {
+            name: 'Extension Stats',
+            label: t('EXTENSION.SIDEBAR.STATS'),
+            icon: 'i-lucide-chart-no-axes-column',
+            to: accountScopedRoute('extension_stats_index'),
+            activeOn: ['extension_stats_index', 'extension_user_stats'],
+          },
+        ]
+      : []),
   ],
 }));
 

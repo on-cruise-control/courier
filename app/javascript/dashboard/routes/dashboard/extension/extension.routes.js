@@ -1,5 +1,6 @@
 import { frontendURL } from '../../../helper/URLHelper';
 import ExtensionUsersIndex from './pages/ExtensionUsersIndex.vue';
+import ExtensionStatsIndex from './pages/ExtensionStatsIndex.vue';
 import ExtensionProfileSettings from './pages/ExtensionProfileSettings.vue';
 
 // `extension: true` marks routes available to extension accounts (see routes/index.js)
@@ -8,12 +9,27 @@ const meta = {
   extension: true,
 };
 
+// Stats are for administrators only
+const adminMeta = { ...meta, permissions: ['administrator'] };
+
 const routes = [
   {
     path: frontendURL('accounts/:accountId/marketplace/users'),
     name: 'extension_users_index',
     meta,
     component: ExtensionUsersIndex,
+  },
+  {
+    path: frontendURL('accounts/:accountId/marketplace/stats'),
+    name: 'extension_stats_index',
+    meta: adminMeta,
+    component: ExtensionStatsIndex,
+  },
+  {
+    path: frontendURL('accounts/:accountId/marketplace/stats/users/:userId'),
+    name: 'extension_user_stats',
+    meta: adminMeta,
+    component: ExtensionStatsIndex,
   },
   {
     path: frontendURL('accounts/:accountId/marketplace/profile'),

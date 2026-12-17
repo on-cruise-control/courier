@@ -142,6 +142,7 @@ Rails.application.routes.draw do
           resources :bookings, only: [:index, :show]
           resources :offers, only: [:index, :create, :update, :destroy]
           resources :extension_users, only: [:index, :update]
+          resource :extension_stats, only: [:show]
           resources :facebook_leads, only: [:index, :show] do
             collection do
               get :pages
