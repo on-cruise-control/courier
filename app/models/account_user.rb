@@ -7,21 +7,24 @@
 #  auto_offline             :boolean          default(TRUE), not null
 #  availability             :integer          default("online"), not null
 #  role                     :integer          default("agent")
+#  user_type                :integer          default("standard"), not null
 #  created_at               :datetime         not null
 #  updated_at               :datetime         not null
 #  account_id               :bigint
 #  agent_capacity_policy_id :bigint
 #  custom_role_id           :bigint
+#  extension_user_id        :string
 #  inviter_id               :bigint
 #  user_id                  :bigint
 #
 # Indexes
 #
-#  index_account_users_on_account_id                (account_id)
-#  index_account_users_on_agent_capacity_policy_id  (agent_capacity_policy_id)
-#  index_account_users_on_custom_role_id            (custom_role_id)
-#  index_account_users_on_user_id                   (user_id)
-#  uniq_user_id_per_account_id                      (account_id,user_id) UNIQUE
+#  index_account_users_on_account_id                        (account_id)
+#  index_account_users_on_account_id_and_extension_user_id  (account_id,extension_user_id) UNIQUE
+#  index_account_users_on_agent_capacity_policy_id          (agent_capacity_policy_id)
+#  index_account_users_on_custom_role_id                    (custom_role_id)
+#  index_account_users_on_user_id                           (user_id)
+#  uniq_user_id_per_account_id                              (account_id,user_id) UNIQUE
 #
 
 class AccountUser < ApplicationRecord
@@ -38,6 +41,8 @@ class AccountUser < ApplicationRecord
 
   enum role: { agent: 0, administrator: 1 }
   enum availability: { online: 0, offline: 1, busy: 2 }
+  # `extension_user` members are linked to a Pressroom Auto Lister user through `extension_user_id`
+  enum :user_type, { standard: 0, extension_user: 1 }, prefix: true
 
   accepts_nested_attributes_for :account
 
@@ -47,6 +52,8 @@ class AccountUser < ApplicationRecord
   after_commit :notify_unread_filter_counts_changed, on: [:update, :destroy], if: :unread_filter_access_changed?
 
   validates :user_id, uniqueness: { scope: :account_id }
+  validates :extension_user_id, uniqueness: { scope: :account_id }, allow_nil: true
+  validate :extension_type_needs_extension_account, if: :user_type_extension_user?
 
   def create_notification_setting
     setting = user.notification_settings.new(account_id: account.id)
@@ -57,6 +64,10 @@ class AccountUser < ApplicationRecord
 
   def remove_user_from_account
     ::Agents::DestroyJob.perform_later(account, user)
+  end
+
+  def user_type_label
+    user_type_extension_user? ? 'Extension user' : role.humanize
   end
 
   def permissions
@@ -90,6 +101,10 @@ class AccountUser < ApplicationRecord
   end
 
   private
+
+  def extension_type_needs_extension_account
+    errors.add(:user_type, 'needs an account with the extension enabled') unless account&.extension_enabled?
+  end
 
   def notify_creation
     Rails.configuration.dispatcher.dispatch(AGENT_ADDED, Time.zone.now, account: account)
