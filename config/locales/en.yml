@@ -31,6 +31,11 @@
 
 en:
   hello: 'Hello world'
+  helpers:
+    label:
+      account_user:
+        user_type: User type
+        user_type_label: User type
   comment_reply: 'Thanks for dropping us a comment 💬. We replied via DM, take a look when you have a sec.'
   dm_template: 'Hi! 👋 Thanks for engaging!'
   facebook_leads:
