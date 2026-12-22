@@ -1,11 +1,13 @@
 class Platform::Api::V1::Dealership::AccountsController < PlatformController
   skip_before_action :validate_platform_app_permissible
   before_action :set_resource
-  before_action :validate_status
+  before_action :validate_status, only: :update
 
   # PATCH /platform/api/v1/dealership/:dealership_id/account
   def update
-    @resource.update!(account_params)
+    return if @resource.update(account_params)
+
+    render json: { error: "Account status update failed: #{@resource.errors.full_messages.to_sentence}" }, status: :unprocessable_entity
   end
 
   private
