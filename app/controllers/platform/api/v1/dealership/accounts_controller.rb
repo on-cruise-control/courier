@@ -1,4 +1,4 @@
-class Platform::Api::V1::DealershipAccountsController < PlatformController
+class Platform::Api::V1::Dealership::AccountsController < PlatformController
   skip_before_action :validate_platform_app_permissible
   before_action :set_resource
   before_action :validate_status
@@ -20,7 +20,7 @@ class Platform::Api::V1::DealershipAccountsController < PlatformController
   end
 
   def validate_status
-    return if Account.statuses.key?(params[:status])
+    return if Account.statuses.key?(account_params[:status])
 
     render json: { error: "status must be one of: #{Account.statuses.keys.join(', ')}" }, status: :unprocessable_entity
   end

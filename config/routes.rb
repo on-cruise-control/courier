@@ -636,7 +636,7 @@ Rails.application.routes.draw do
         # Dealership scoped Twilio Usage
         scope 'dealership/:dealership_id', as: :dealership do
           resource :twilio_usage, only: [:show]
-          resource :account, only: [:update], controller: 'dealership_accounts'
+          resource :account, only: [:update], controller: 'dealership/accounts'
         end
 
         post 'conversations/display_ids', to: 'conversations#display_ids'
