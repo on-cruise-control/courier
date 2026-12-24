@@ -17,6 +17,7 @@
 #  locale                                  :integer          default("en")
 #  name                                    :string           not null
 #  sales_comment_escalation_emails         :jsonb
+#  comment_review_emails                   :jsonb
 #  sales_escalation_emails                 :jsonb
 #  service_comment_escalation_emails       :jsonb
 #  service_emails                          :jsonb
@@ -88,6 +89,7 @@ class Account < ApplicationRecord
   validate :validate_sales_comment_escalation_emails
   validate :validate_service_comment_escalation_emails
   validate :validate_vehicle_parts_comment_escalation_emails
+  validate :validate_comment_review_emails
   validates_with JsonSchemaValidator,
                  schema: SETTINGS_PARAMS_SCHEMA,
                  attribute_resolver: ->(record) { record.settings }
@@ -152,6 +154,7 @@ class Account < ApplicationRecord
   has_many :goto_sms, dependent: :destroy_async, class_name: '::Channel::GotoSms'
   has_many :twilio_sms, dependent: :destroy_async, class_name: '::Channel::TwilioSms'
   has_one :twilio_configuration, dependent: :destroy_async, class_name: '::AccountTwilioConfiguration'
+  has_one :google_business_connection, dependent: :destroy_async
   has_one :goto_configuration, dependent: :destroy_async, class_name: '::AccountGotoConfiguration'
   has_many :twitter_profiles, dependent: :destroy_async, class_name: '::Channel::TwitterProfile'
   has_many :users, through: :account_users
@@ -377,6 +380,19 @@ class Account < ApplicationRecord
 
     service_emails.each do |email|
       errors.add(:service_emails, "#{email} is not a valid email") unless email&.match?(Devise.email_regexp)
+    end
+  end
+
+  def validate_comment_review_emails
+    return if comment_review_emails.blank?
+
+    unless comment_review_emails.is_a?(Array)
+      errors.add(:comment_review_emails, 'must be an array')
+      return
+    end
+
+    comment_review_emails.each do |email|
+      errors.add(:comment_review_emails, "#{email} is not a valid email") unless email&.match?(Devise.email_regexp)
     end
   end
 
