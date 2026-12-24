@@ -78,6 +78,8 @@ class Api::V1::AccountsController < Api::BaseController
       @account.vehicle_parts_comment_escalation_emails = params[:vehicle_parts_comment_escalation_emails]
     end
 
+    @account.comment_review_emails = params[:comment_review_emails] if params.key?(:comment_review_emails)
+
     @account.save!
     sync_booking_settings(booking_settings_was)
     process_bot_avatar_from_url
