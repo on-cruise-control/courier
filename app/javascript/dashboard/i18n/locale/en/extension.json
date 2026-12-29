@@ -5,7 +5,24 @@
     },
     "SIDEBAR": {
       "EXTENSION": "Marketplace",
-      "USERS": "Users"
+      "USERS": "Users",
+      "STATS": "Statistics"
+    },
+    "STATS": {
+      "HEADER": "Marketplace Statistics",
+      "DESCRIPTION": "Vehicle posting activity across the account",
+      "ACCOUNT_TITLE": "Account overview",
+      "TREND_TITLE": "Activity over time",
+      "USERS_TITLE": "Users",
+      "USERS_DESCRIPTION": "Select a user to see their stats",
+      "METRICS": {
+        "POSTED": "Total vehicles posted",
+        "SOLD": "Marked sold",
+        "REMOVED": "Removed"
+      },
+      "USER_DESCRIPTION": "Vehicle posting activity for this user",
+      "FETCH_ERROR": "Could not load stats. Please try again.",
+      "USER_TITLE": "User overview"
     },
     "USERS": {
       "HEADER": "Marketplace users",

@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useAccountType } from 'dashboard/composables/useAccountType';
 import { useVuelidate } from '@vuelidate/core';
 import { required, email } from '@vuelidate/validators';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -15,6 +16,8 @@ const { t } = useI18n();
 const agentName = ref('');
 const agentEmail = ref('');
 const selectedRoleId = ref('agent');
+const userType = ref('standard');
+const { hasExtension } = useAccountType();
 
 const rules = {
   agentName: { required },
@@ -70,6 +73,7 @@ const addAgent = async () => {
       name: agentName.value,
       email: agentEmail.value,
     };
+    if (hasExtension.value) payload.user_type = userType.value;
 
     if (selectedRole.value.name.startsWith('custom_')) {
       payload.custom_role_id = selectedRole.value.id;
@@ -132,6 +136,20 @@ const addAgent = async () => {
           <span v-if="v$.selectedRoleId.$error" class="message">
             {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.ERROR') }}
           </span>
+        </label>
+      </div>
+
+      <div v-if="hasExtension" class="w-full">
+        <label>
+          {{ $t('AGENT_MGMT.ADD.FORM.USER_TYPE.LABEL') }}
+          <select v-model="userType">
+            <option value="standard">
+              {{ $t('AGENT_MGMT.ADD.FORM.USER_TYPE.STANDARD') }}
+            </option>
+            <option value="extension_user">
+              {{ $t('AGENT_MGMT.ADD.FORM.USER_TYPE.EXTENSION') }}
+            </option>
+          </select>
         </label>
       </div>
 

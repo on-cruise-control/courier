@@ -4,7 +4,13 @@ class Sms::CommentEscalationService
   BANNERS = {
     'sales' => '🚨 Negative Sales Comment Detected',
     'service' => '🚨 Negative Service Comment Detected',
-    'parts' => '🚨 Negative Parts Comment Detected'
+    'parts' => '🚨 Negative Parts Comment Detected',
+    'comment_review' => '🚨 Comment Review Needed'
+  }.freeze
+
+  INTROS = {
+    'comment_review' => 'Cruise Control has flagged a comment that may require removal or a personalized response. ' \
+                        'Please review and take the appropriate action.'
   }.freeze
 
   def initialize(conversation:, emails:, category:, customer_data: nil)
@@ -57,11 +63,11 @@ class Sms::CommentEscalationService
       #{"Platform: #{platform_name} (comment)" if platform_name.present?}
       #{"Name: #{customer_name}" if customer_name.present?}
 
-      Please address the comment promptly.
+      #{INTROS.fetch(@category, 'Please address the comment promptly.')}
     SMS
 
     summary = conversation_summary
-    body += "\nNegative Comment: #{comment}\n" if comment.present?
+    body += "\n#{@category == 'comment_review' ? 'Comment' : 'Negative Comment'}: #{comment}\n" if comment.present?
     body += "\nSummary: #{summary}\n" if summary.present?
 
     post_url = @conversation.additional_attributes['post_url']

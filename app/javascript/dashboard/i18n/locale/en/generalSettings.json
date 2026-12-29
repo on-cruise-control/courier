@@ -250,6 +250,22 @@
           "ERROR": "Failed to update parts escalation emails"
         }
       },
+      "COMMENT_REVIEW_EMAILS": {
+        "TITLE": "Comment Review Notification Emails",
+        "NOTE": "Add emails to receive alerts for comments that may require removal or a personalized response. Recommended: Social Media Manager and GM.",
+        "LABEL": "Add email address",
+        "HELP": "Enter an email address and click Add. You can add multiple email addresses.",
+        "PLACEHOLDER": "email{'@'}example.com",
+        "ADD_BUTTON": "Add",
+        "CONFIGURED_EMAILS": "Configured Email Addresses",
+        "EMPTY_STATE": "⚠️ No comment review emails configured. Add at least one email address to receive comment review notifications.",
+        "INVALID_EMAIL": "Please enter a valid email address",
+        "DUPLICATE_EMAIL": "This email address is already added",
+        "API": {
+          "SUCCESS": "Comment review emails updated successfully",
+          "ERROR": "Failed to update comment review emails"
+        }
+      },
       "SALES_COMMENT_ESCALATION_EMAILS": {
         "TITLE": "Sales Comment Escalation Notification Emails",
         "NOTE": "Add emails to receive alerts for negative customer comments related to sales. Recommended: GM and Sales Manager.",

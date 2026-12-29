@@ -27,6 +27,11 @@
       "DESC": "You can add people who will be able to handle support for your inboxes.",
       "CANCEL_BUTTON_TEXT": "Cancel",
       "FORM": {
+        "USER_TYPE": {
+          "LABEL": "User type",
+          "STANDARD": "Standard user",
+          "EXTENSION": "Marketplace user"
+        },
         "NAME": {
           "LABEL": "Agent Name",
           "PLACEHOLDER": "Please enter a name of the agent"

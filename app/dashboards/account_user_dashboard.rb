@@ -13,6 +13,8 @@ class AccountUserDashboard < Administrate::BaseDashboard
     inviter: Field::BelongsToSearch.with_options(class_name: 'User', searchable: true, searchable_field: [:name, :email, :id], order: 'id DESC'),
     id: Field::Number,
     role: Field::Select.with_options(collection: AccountUser.roles.keys),
+    user_type: Field::Select.with_options(collection: AccountUser.user_types.keys.map { |type| [type.tr('_', ' '), type] }),
+    user_type_label: Field::String.with_options(searchable: false),
     created_at: Field::DateTime,
     updated_at: Field::DateTime
   }.freeze
@@ -27,6 +29,7 @@ class AccountUserDashboard < Administrate::BaseDashboard
     user
     inviter
     role
+    user_type_label
   ].freeze
 
   # SHOW_PAGE_ATTRIBUTES
@@ -37,6 +40,7 @@ class AccountUserDashboard < Administrate::BaseDashboard
     inviter
     id
     role
+    user_type_label
     created_at
     updated_at
   ].freeze
@@ -48,6 +52,7 @@ class AccountUserDashboard < Administrate::BaseDashboard
     account
     user
     role
+    user_type
   ].freeze
 
   # COLLECTION_FILTERS

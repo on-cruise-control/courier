@@ -36,22 +36,23 @@ class SendCommentReplyJob < ApplicationJob
 
     # Try to get AI generated reply from Stark
     stark_reply = Stark::CommentAnalysisService.new.analyze(comment_text, account.dealership_id, post_url, conversation)
-
     like_requested = stark_reply && stark_reply[:like_comment] && like_enabled
     message_content = stark_reply[:reply] if stark_reply && reply_enabled
+    needs_escalation = stark_reply && stark_reply[:human_redirect]
 
-    unless stark_reply && stark_reply[:status] == 'success' && (message_content.present? || like_requested)
+    unless stark_reply && stark_reply[:status] == 'success' && (message_content.present? || like_requested || needs_escalation)
       Rails.logger.warn "⚠️ Stark API failed or no reply for #{conversation.additional_attributes['type']}"
       return
     end
 
     Rails.logger.info "🤖 AI Generated Reply from Stark (#{conversation.additional_attributes['type']}): #{message_content}"
-    needs_escalation = stark_reply[:human_redirect]
 
     if needs_escalation
-      labels = escalation_labels_for(stark_reply[:handoff_reason])
-      labels.each { |label| ensure_label_exists(account, label) }
-      conversation.add_labels(labels)
+      label_config = label_config_for(stark_reply[:handoff_reason])
+      if label_config
+        ensure_label_exists(account, label_config)
+        conversation.add_labels([label_config[:label]])
+      end
     end
 
     # Trigger escalation if Stark flagged this comment for human redirect
@@ -85,20 +86,20 @@ class SendCommentReplyJob < ApplicationJob
 
   private
 
-  def escalation_labels_for(handoff_reason)
-    config = ConversationHandoffService::AREA_ESCALATIONS[handoff_reason.to_s.strip.downcase]
+  def label_config_for(handoff_reason)
+    reason = handoff_reason.to_s.strip.downcase
+    config = ConversationHandoffService::AREA_ESCALATIONS[reason] || NegativeSentimentEscalationJob::CATEGORY_ESCALATIONS[reason]
     Rails.logger.warn "⚠️ No escalation config found for handoff_reason: #{handoff_reason.inspect}" unless config
-    config ? [config[:label]] : []
+    config
   end
 
-  def ensure_label_exists(account, title)
-    Label.find_or_create_by!(account: account, title: title) do |label|
+  def ensure_label_exists(account, label_config)
+    Label.find_or_create_by!(account: account, title: label_config[:label]) do |label|
       label.show_on_sidebar = true
-      config = ConversationHandoffService::AREA_ESCALATIONS.values.find { |c| c[:label] == title }
-      label.color = config ? config[:color] : ConversationHandoffService::HANDOFF_LABEL_COLOR
+      label.color = label_config[:color]
     end
   rescue ActiveRecord::RecordInvalid => e
-    Rails.logger.error "❌ Failed to create label '#{title}' for account #{account.id}: #{e.message}"
+    Rails.logger.error "❌ Failed to create label '#{label_config[:label]}' for account #{account.id}: #{e.message}"
   end
 
   def detect_comment_language(text)

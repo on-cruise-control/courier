@@ -13,6 +13,7 @@ import VehiclePartsEscalationEmails from './components/VehiclePartsEscalationEma
 import SalesCommentEscalationEmails from './components/SalesCommentEscalationEmails.vue';
 import ServiceCommentEscalationEmails from './components/ServiceCommentEscalationEmails.vue';
 import VehiclePartsCommentEscalationEmails from './components/VehiclePartsCommentEscalationEmails.vue';
+import CommentReviewEmails from './components/CommentReviewEmails.vue';
 
 const { t } = useI18n();
 
@@ -47,6 +48,7 @@ const notificationGroups = [
       SalesCommentEscalationEmails,
       ServiceCommentEscalationEmails,
       VehiclePartsCommentEscalationEmails,
+      CommentReviewEmails,
     ],
   },
 ];

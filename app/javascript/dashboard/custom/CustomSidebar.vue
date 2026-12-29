@@ -4,6 +4,7 @@ import { useEventListener } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useAccountType } from 'dashboard/composables/useAccountType';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useStore } from 'vuex';
@@ -45,6 +46,7 @@ const emit = defineEmits([
 const { t } = useI18n();
 const store = useStore();
 const { hasExtension, isExtensionOnly } = useAccountType();
+const { isAdmin } = useAdmin();
 const { accountId, accountScopedRoute, currentAccount } = useAccount();
 const currentUser = useMapGetter('getCurrentUser');
 const notificationsMeta = useMapGetter('notifications/getMeta');
@@ -580,6 +582,20 @@ const menuItems = computed(() => {
                 icon: 'i-lucide-users',
                 to: accountScopedRoute('extension_users_index'),
               },
+              ...(isAdmin.value
+                ? [
+                    {
+                      type: 'link',
+                      label: t('EXTENSION.SIDEBAR.STATS'),
+                      icon: 'i-lucide-chart-no-axes-column',
+                      to: accountScopedRoute('extension_stats_index'),
+                      activeOn: [
+                        'extension_stats_index',
+                        'extension_user_stats',
+                      ],
+                    },
+                  ]
+                : []),
             ],
           },
         ]

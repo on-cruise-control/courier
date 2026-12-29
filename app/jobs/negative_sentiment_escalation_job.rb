@@ -24,6 +24,14 @@ class NegativeSentimentEscalationJob < ApplicationJob
       emails: :escalation_emails,
       mailer: AgentNotifications::EscalationMailer,
       sms_service: Sms::NegativeSentimentEscalationService
+    },
+    'inappropriate_comment' => {
+      label: 'comment_review',
+      color: '#EAB308',
+      emails: :comment_review_emails,
+      mailer: AgentNotifications::CommentReviewMailer,
+      sms_service: Sms::CommentEscalationService,
+      sms_category: 'comment_review'
     }
   }.freeze
 

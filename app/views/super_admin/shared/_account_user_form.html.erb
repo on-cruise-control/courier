@@ -37,6 +37,7 @@ Used by both account and user show pages.
 
     <% account_user_page.attributes.each do |title, attributes| -%>
       <% attributes.each do |attribute| %>
+        <% next if attribute.name == 'user_type' && !(resource_type == 'account' && page.resource.extension_enabled?) %>
         <% if attribute.name == resource_type %>
           <%= f.hidden_field("#{resource_type}_id", value: page.resource.id) %>
         <% else %>

@@ -462,6 +462,9 @@ class Conversation < ApplicationRecord
         config[:job].constantize.perform_later(id, emails, nil, escalation_trigger_message)
       end
     end
+
+    comment_review = NegativeSentimentEscalationJob::CATEGORY_ESCALATIONS['inappropriate_comment']
+    NegativeSentimentEscalationJob.perform_later(id, 'inappropriate_comment') if is_comment && newly_added.include?(comment_review[:label])
   end
 
   def sync_stark_human_redirect(newly_added, removed_labels)
