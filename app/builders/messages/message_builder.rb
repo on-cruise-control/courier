@@ -180,7 +180,13 @@ class Messages::MessageBuilder
   def message_sender
     return if @params[:sender_type] != 'AgentBot'
 
+    return default_agent_bot if @params[:sender_id].blank?
+
     AgentBot.where(account_id: [nil, @conversation.account.id]).find_by(id: @params[:sender_id])
+  end
+
+  def default_agent_bot
+    @conversation.inbox.agent_bot || AgentBot.stark.where(account_id: [@conversation.account_id, nil]).order(:account_id).first
   end
 
   def message_params
