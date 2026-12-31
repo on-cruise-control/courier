@@ -22,7 +22,9 @@
       },
       "USER_DESCRIPTION": "Vehicle posting activity for this user",
       "FETCH_ERROR": "Could not load stats. Please try again.",
-      "USER_TITLE": "User overview"
+      "USER_TITLE": "User overview",
+      "EMPTY_TITLE": "No data available for you yet",
+      "EMPTY_DESCRIPTION": "There is no posting activity in this period. Try a different date range, or post a vehicle to see your stats here."
     },
     "USERS": {
       "HEADER": "Marketplace users",

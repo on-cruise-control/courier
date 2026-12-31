@@ -5,6 +5,7 @@ json.body do
     json.dealership_id @account.dealership_id
     json.user_id @result.user.id
     json.name @result.user.name
+    json.first_name @result.user.first_name
     json.email @result.user.email
     json.role @result.account_user.role
     json.user_type @result.account_user.user_type

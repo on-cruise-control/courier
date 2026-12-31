@@ -6,6 +6,7 @@ json.body do
     json.users @account_users do |account_user|
       json.user_id account_user.user_id
       json.name account_user.user.name
+      json.first_name account_user.user.first_name
       json.email account_user.user.email
       json.role account_user.role
       json.user_type account_user.user_type
