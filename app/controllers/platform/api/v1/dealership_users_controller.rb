@@ -33,7 +33,7 @@ class Platform::Api::V1::DealershipUsersController < PlatformController
   end
 
   def builder_params
-    params.permit(:email, :name, :password, :extension_user_id, :role).to_h.symbolize_keys
+    params.permit(:email, :name, :first_name, :password, :extension_user_id, :role).to_h.symbolize_keys
   end
 
   def validate_params

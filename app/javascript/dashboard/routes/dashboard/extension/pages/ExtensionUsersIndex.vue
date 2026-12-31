@@ -155,7 +155,9 @@ onMounted(fetchUsers);
 <template>
   <section class="flex flex-col w-full h-full overflow-hidden bg-n-surface-1">
     <header class="px-4 md:px-6">
-      <div class="flex flex-col w-full max-w-5xl gap-4 py-4 mx-auto md:py-6">
+      <div
+        class="flex flex-col w-full max-w-5xl gap-4 pt-8 pb-4 mx-auto md:pt-12 md:pb-6"
+      >
         <div class="flex flex-col min-w-0">
           <span class="text-lg font-medium truncate md:text-xl text-n-slate-12">
             {{ t('EXTENSION.USERS.HEADER') }}
