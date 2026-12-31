@@ -9,7 +9,7 @@ const meta = {
   extension: true,
 };
 
-// Stats are for administrators only
+// The stats overview is open to everyone (agents only see their own stats), a single user's stats page is for administrators
 const adminMeta = { ...meta, permissions: ['administrator'] };
 
 const routes = [
@@ -22,7 +22,7 @@ const routes = [
   {
     path: frontendURL('accounts/:accountId/marketplace/stats'),
     name: 'extension_stats_index',
-    meta: adminMeta,
+    meta,
     component: ExtensionStatsIndex,
   },
   {

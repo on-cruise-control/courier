@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { differenceInCalendarDays, format, parse, subDays } from 'date-fns';
 import { useAlert } from 'dashboard/composables';
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import ExtensionStatsAPI from 'dashboard/api/extensionStats';
 import WootDatePicker from 'dashboard/components/ui/DatePicker/DatePicker.vue';
 import { DATE_RANGE_TYPES } from 'dashboard/components/ui/DatePicker/helpers/DatePickerHelper';
@@ -25,6 +26,9 @@ const router = useRouter();
 
 // A user id in the route shows that user's stats, otherwise the whole account's
 const userId = computed(() => route.params.userId || '');
+// Agents never see the account or the users list, the API returns only their own stats
+const { isAdmin } = useAdmin();
+const isUserView = computed(() => !!userId.value || !isAdmin.value);
 // The email is only for the header; it is passed in the navigation state so it stays out of the URL
 const userEmail = ref(window.history.state?.email || '');
 // Avatar takes initials from the first letter of each of two words, so split the email after its first letter
@@ -76,6 +80,7 @@ const isScrolled = ref(false);
 
 const stats = ref(null);
 const isFetching = ref(true);
+const fetchFailed = ref(false);
 
 // Only the latest request may update the page, so a slow older response can't overwrite newer data
 let latestRequest = 0;
@@ -84,6 +89,7 @@ const fetchStats = async () => {
   latestRequest += 1;
   const requestId = latestRequest;
   isFetching.value = true;
+  fetchFailed.value = false;
   try {
     const { data } = await ExtensionStatsAPI.getStats({
       fromDate: format(dateRange.value[0], API_DATE_FORMAT),
@@ -96,7 +102,12 @@ const fetchStats = async () => {
     // Show the email passed via navigation right away, then silently sync it with the response
     if (data.payload.user_email) userEmail.value = data.payload.user_email;
   } catch (error) {
-    if (requestId === latestRequest) useAlert(t('EXTENSION.STATS.FETCH_ERROR'));
+    if (requestId === latestRequest) {
+      fetchFailed.value = true;
+      stats.value = null;
+      // Agents get the friendly empty state instead of an error toast
+      if (isAdmin.value) useAlert(t('EXTENSION.STATS.FETCH_ERROR'));
+    }
   } finally {
     if (requestId === latestRequest) isFetching.value = false;
   }
@@ -148,6 +159,14 @@ const metrics = computed(() =>
   }))
 );
 
+// Agents with nothing to show (no activity in the range, or no stats for their user) get a friendly message, admins keep seeing the zeros
+const hasNoData = computed(
+  () =>
+    !isAdmin.value &&
+    !isFetching.value &&
+    (fetchFailed.value || metrics.value.every(metric => !metric.value))
+);
+
 // The API names each row's label by period: date (daily), week (weekly) or month (monthly)
 const rowLabel = row => {
   if (row.date)
@@ -192,7 +211,7 @@ watch(userId, () => {
   <section class="flex flex-col w-full h-full overflow-hidden bg-n-surface-1">
     <header class="relative z-10 px-4 md:px-6">
       <div
-        class="flex flex-col w-full max-w-5xl gap-4 py-4 mx-auto transition-shadow md:py-6"
+        class="flex flex-col w-full max-w-5xl gap-4 pt-8 pb-4 mx-auto transition-shadow md:pt-12 md:pb-6"
         :class="{ 'shadow-[0_6px_6px_-6px_rgba(0,0,0,0.15)]': isScrolled }"
       >
         <BackButton
@@ -206,11 +225,11 @@ watch(userId, () => {
             <span
               class="text-lg font-medium truncate md:text-xl text-n-slate-12"
             >
-              {{ userId ? userEmail : t('EXTENSION.STATS.HEADER') }}
+              {{ isUserView ? userEmail : t('EXTENSION.STATS.HEADER') }}
             </span>
             <span class="text-sm text-n-slate-11">
               {{
-                userId
+                isUserView
                   ? t('EXTENSION.STATS.USER_DESCRIPTION')
                   : t('EXTENSION.STATS.DESCRIPTION')
               }}
@@ -243,73 +262,89 @@ watch(userId, () => {
       </div>
     </header>
     <main
-      class="flex-1 px-4 overflow-y-auto md:px-6"
+      class="flex flex-col flex-1 px-4 overflow-y-auto md:px-6"
       @scroll="isScrolled = $event.target.scrollTop > 0"
     >
-      <div class="flex flex-col w-full max-w-5xl gap-6 pb-6 mx-auto">
-        <section>
-          <h3 class="mb-2 text-sm font-semibold text-n-slate-12">
-            {{
-              userId
-                ? t('EXTENSION.STATS.USER_TITLE')
-                : t('EXTENSION.STATS.ACCOUNT_TITLE')
-            }}
+      <div class="flex flex-col flex-1 w-full max-w-5xl gap-6 pb-6 mx-auto">
+        <section
+          v-if="hasNoData"
+          class="flex flex-col items-center justify-center flex-1 gap-3 pb-16 text-center"
+        >
+          <span
+            class="i-lucide-chart-no-axes-column size-16 text-n-slate-9 animate-bounce"
+          />
+          <h3 class="m-0 text-lg font-medium text-n-slate-12">
+            {{ t('EXTENSION.STATS.EMPTY_TITLE') }}
           </h3>
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div
-              v-for="metric in metrics"
-              :key="metric.key"
-              class="flex flex-col gap-2 px-5 py-4 shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2"
-            >
-              <span class="flex items-center gap-2 text-sm text-n-slate-11">
-                <span
-                  class="inline-block rounded-sm size-2.5"
-                  :style="{ backgroundColor: metric.color }"
-                />
-                {{ metric.name }}
-              </span>
-              <span class="text-2xl font-semibold text-n-slate-12">
-                {{ isFetching ? '-' : metric.value }}
-              </span>
-            </div>
-          </div>
+          <p class="max-w-md m-0 text-sm text-n-slate-11">
+            {{ t('EXTENSION.STATS.EMPTY_DESCRIPTION') }}
+          </p>
         </section>
-        <section>
-          <h3 class="mb-2 text-sm font-semibold text-n-slate-12">
-            {{ t('EXTENSION.STATS.TREND_TITLE') }}
-          </h3>
-          <div
-            class="px-6 py-5 shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2"
-          >
-            <div v-if="isFetching" class="flex justify-center py-10">
-              <Spinner />
-            </div>
-            <template v-else>
-              <div class="h-72">
-                <BarChart
-                  :collection="chartData"
-                  :chart-options="chartOptions"
-                />
-              </div>
-              <ul
-                class="flex flex-wrap justify-center gap-4 p-0 mt-3 mb-0 text-sm list-none text-n-slate-11"
+        <template v-else>
+          <section>
+            <h3 class="mb-2 text-sm font-semibold text-n-slate-12">
+              {{
+                isUserView
+                  ? t('EXTENSION.STATS.USER_TITLE')
+                  : t('EXTENSION.STATS.ACCOUNT_TITLE')
+              }}
+            </h3>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div
+                v-for="metric in metrics"
+                :key="metric.key"
+                class="flex flex-col gap-2 px-5 py-4 shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2"
               >
-                <li
-                  v-for="metric in metrics"
-                  :key="metric.key"
-                  class="flex items-center gap-2"
-                >
+                <span class="flex items-center gap-2 text-sm text-n-slate-11">
                   <span
-                    class="inline-block size-2.5 rounded-full"
+                    class="inline-block rounded-sm size-2.5"
                     :style="{ backgroundColor: metric.color }"
                   />
                   {{ metric.name }}
-                </li>
-              </ul>
-            </template>
-          </div>
-        </section>
-        <ExtensionStatsUsersList v-if="!userId" />
+                </span>
+                <span class="text-2xl font-semibold text-n-slate-12">
+                  {{ isFetching ? '-' : metric.value }}
+                </span>
+              </div>
+            </div>
+          </section>
+          <section>
+            <h3 class="mb-2 text-sm font-semibold text-n-slate-12">
+              {{ t('EXTENSION.STATS.TREND_TITLE') }}
+            </h3>
+            <div
+              class="px-6 py-5 shadow outline-1 outline outline-n-container rounded-xl bg-n-solid-2"
+            >
+              <div v-if="isFetching" class="flex justify-center py-10">
+                <Spinner />
+              </div>
+              <template v-else>
+                <div class="h-72">
+                  <BarChart
+                    :collection="chartData"
+                    :chart-options="chartOptions"
+                  />
+                </div>
+                <ul
+                  class="flex flex-wrap justify-center gap-4 p-0 mt-3 mb-0 text-sm list-none text-n-slate-11"
+                >
+                  <li
+                    v-for="metric in metrics"
+                    :key="metric.key"
+                    class="flex items-center gap-2"
+                  >
+                    <span
+                      class="inline-block size-2.5 rounded-full"
+                      :style="{ backgroundColor: metric.color }"
+                    />
+                    {{ metric.name }}
+                  </li>
+                </ul>
+              </template>
+            </div>
+          </section>
+        </template>
+        <ExtensionStatsUsersList v-if="!isUserView" />
       </div>
     </main>
   </section>

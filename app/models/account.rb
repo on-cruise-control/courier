@@ -154,7 +154,6 @@ class Account < ApplicationRecord
   has_many :goto_sms, dependent: :destroy_async, class_name: '::Channel::GotoSms'
   has_many :twilio_sms, dependent: :destroy_async, class_name: '::Channel::TwilioSms'
   has_one :twilio_configuration, dependent: :destroy_async, class_name: '::AccountTwilioConfiguration'
-  has_one :google_business_connection, dependent: :destroy_async
   has_one :goto_configuration, dependent: :destroy_async, class_name: '::AccountGotoConfiguration'
   has_many :twitter_profiles, dependent: :destroy_async, class_name: '::Channel::TwitterProfile'
   has_many :users, through: :account_users

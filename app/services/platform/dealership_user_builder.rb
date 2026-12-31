@@ -1,6 +1,6 @@
 # Adds an extension user to an existing account for the platform API (Pressroom), creating the user when the email is new.
 class Platform::DealershipUserBuilder
-  pattr_initialize [:platform_app!, :account!, :email!, :extension_user_id!, { name: nil, password: nil, role: nil }]
+  pattr_initialize [:platform_app!, :account!, :email!, :extension_user_id!, { name: nil, first_name: nil, password: nil, role: nil }]
   attr_reader :user, :account_user, :updated_fields
 
   def perform
@@ -27,14 +27,23 @@ class Platform::DealershipUserBuilder
 
   def find_or_create_user
     existing_user = User.from_email(email)
-    return existing_user if existing_user
+    return update_first_name(existing_user) if existing_user
 
     @user_created = true
-    new_user = User.new(email: email, name: name.presence || email.to_s.split('@').first, password: password)
+    new_user = User.new(email: email, name: name.presence || email.to_s.split('@').first,
+                        first_name: first_name.presence, password: password)
     new_user.skip_confirmation!
     new_user.save!
     platform_app.platform_app_permissibles.find_or_create_by!(permissible: new_user)
     new_user
+  end
+
+  def update_first_name(existing_user)
+    return existing_user if first_name.blank? || first_name == existing_user.first_name
+
+    existing_user.update!(first_name: first_name)
+    @first_name_updated = true
+    existing_user
   end
 
   def save_account_user
@@ -43,7 +52,7 @@ class Platform::DealershipUserBuilder
     # The role is only set for new members, so this API can't change an existing member's permissions
     record.role = role.presence || :agent if record.new_record?
     record.assign_attributes(user_type: :extension_user, extension_user_id: extension_user_id)
-    @updated_fields = record.new_record? ? [] : record.changed
+    @updated_fields = (record.new_record? ? [] : record.changed) + (@first_name_updated ? ['first_name'] : [])
     record.save!
     record
   end

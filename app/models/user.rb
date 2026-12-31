@@ -12,6 +12,7 @@
 #  current_sign_in_ip     :string
 #  custom_attributes      :jsonb
 #  display_name           :string
+#  first_name             :string
 #  email                  :string
 #  encrypted_password     :string           default(""), not null
 #  last_sign_in_at        :datetime
